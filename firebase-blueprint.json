@@ -1,0 +1,168 @@
+{
+  "entities": {
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Private user account metadata isolated per user UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 254 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "defaultWorkspaceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "defaultWorkspaceId", "updatedAt"]
+    },
+    "UserWorkspaceRef": {
+      "title": "UserWorkspaceRef",
+      "description": "Index of workspaces a user belongs to.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "editor", "viewer"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "workspaceName", "role", "joinedAt"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Shared operational workspace holding accumulated INFODIA reports.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shareCode": { "type": "string", "minLength": 6, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "publicRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "ownerId", "shareCode", "createdAt", "updatedAt"]
+    },
+    "SitePublishedConfig": {
+      "title": "SitePublishedConfig",
+      "description": "Pointer to the workspace published for read-only Google Sites visitors.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "publishedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "workspaceName", "publishedBy", "active", "updatedAt"]
+    },
+    "WorkspaceMember": {
+      "title": "WorkspaceMember",
+      "description": "Member role record for a workspace.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "editor", "viewer"] },
+        "inviteCode": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "joinedAt"]
+    },
+    "WorkspaceInvite": {
+      "title": "WorkspaceInvite",
+      "description": "Shareable invite token enabling web access to a workspace.",
+      "type": "object",
+      "properties": {
+        "workspaceId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["editor", "viewer"] },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workspaceId", "workspaceName", "role", "active", "createdBy", "createdAt"]
+    },
+    "InfodiaReport": {
+      "title": "InfodiaReport",
+      "description": "Normalized daily INFODIA fisheries operations report extracted from PDF or Excel.",
+      "type": "object",
+      "properties": {
+        "reportId": { "type": "string", "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reportDate": { "type": "string", "maxLength": 16, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "prevDate": { "type": "string", "maxLength": 16 },
+        "year": { "type": "integer" },
+        "month": { "type": "integer" },
+        "day": { "type": "integer" },
+        "sourceFileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "sourceFormat": { "type": "string", "enum": ["pdf", "excel"] },
+        "companyName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "uploadedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "uploadedByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "summary": { "type": "object" },
+        "capturasMes": { "type": "object" },
+        "capturasAnuales": { "type": "object" },
+        "cuotas": { "type": "object" },
+        "pamFleet": { "type": "array" },
+        "descargasPam": { "type": "array" },
+        "artesanalesDiarios": { "type": "array" },
+        "artesanalesTotales": { "type": "object" },
+        "flotaTerceros": { "type": "array" },
+        "resumenAnual": { "type": "array" }
+      },
+      "required": [
+        "reportId",
+        "reportDate",
+        "prevDate",
+        "year",
+        "month",
+        "day",
+        "sourceFileName",
+        "sourceFormat",
+        "companyName",
+        "uploadedBy",
+        "uploadedByName",
+        "createdAt",
+        "updatedAt",
+        "summary",
+        "capturasMes",
+        "capturasAnuales",
+        "cuotas",
+        "pamFleet",
+        "descargasPam",
+        "artesanalesDiarios",
+        "artesanalesTotales",
+        "flotaTerceros",
+        "resumenAnual"
+      ]
+    }
+  },
+  "firestore": {
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SitePublishedConfig" },
+      "description": "Published workspace pointer for unauthenticated read-only Google Sites visitors."
+    },
+    "/users/{userId}/private/profile": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Private user profile containing email and default workspace ID."
+    },
+    "/users/{userId}/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/UserWorkspaceRef" },
+      "description": "Per-user list of accessible workspaces."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Shared operational workspace root document."
+    },
+    "/workspaces/{workspaceId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/WorkspaceMember" },
+      "description": "Workspace member roles keyed by user UID."
+    },
+    "/workspaces/{workspaceId}/invites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/WorkspaceInvite" },
+      "description": "Shareable invite tokens for joining a workspace via web URL."
+    },
+    "/workspaces/{workspaceId}/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/InfodiaReport" },
+      "description": "Accumulated daily INFODIA reports keyed by YYYY-MM-DD."
+    }
+  }
+}

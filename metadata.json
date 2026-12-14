@@ -1,0 +1,6 @@
+{
+  "name": "INFODIA Analytics",
+  "description": "Plataforma inteligente para extraer, acumular y analizar reportes diarios INFODIA en PDF o Excel de flotas pesqueras (2025–2026+), instalable en PC y compartible vía web.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
