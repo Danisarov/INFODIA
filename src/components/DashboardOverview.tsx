@@ -668,7 +668,11 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           ) : (
             <div className="h-52 sm:h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={artisanalDailyChartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <BarChart
+                  data={artisanalDailyChartData}
+                  maxBarSize={36}
+                  margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                >
                   <CartesianGrid strokeDasharray="3 3" stroke="#1E3A5F" vertical={false} />
                   <XAxis
                     dataKey="fecha"
@@ -694,10 +698,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                     itemStyle={{ color: '#F8FAFC' }}
                   />
                   <Legend wrapperStyle={{ fontSize: '11px', color: '#CBD5E1' }} />
-                  <Bar dataKey="Lota" stackId="art" fill="#E2E8F0" />
-                  <Bar dataKey="S. Vicente" stackId="art" fill="#94A3B8" />
-                  <Bar dataKey="TTP" stackId="art" fill="#64748B" />
-                  <Bar dataKey="Jibia" stackId="art" fill="#475569" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="Lota" stackId="art" maxBarSize={36} fill="#E2E8F0" />
+                  <Bar dataKey="S. Vicente" stackId="art" maxBarSize={36} fill="#94A3B8" />
+                  <Bar dataKey="TTP" stackId="art" maxBarSize={36} fill="#64748B" />
+                  <Bar dataKey="Jibia" stackId="art" maxBarSize={36} fill="#475569" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
