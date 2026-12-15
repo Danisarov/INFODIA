@@ -36,6 +36,7 @@ import { FleetAndLandingsView } from './components/FleetAndLandingsView';
 import { UploadModal } from './components/UploadModal';
 import { ShareModal } from './components/ShareModal';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAControls';
+import { RotatingBackground } from './components/RotatingBackground';
 
 type ActiveTab = 'overview' | 'annual' | 'archive' | 'fleet';
 
@@ -271,10 +272,14 @@ export default function App() {
     }
   };
 
+  const isWelcomeView = authReady && !workspaceLoading && !user && !activeWorkspace;
+
   return (
-    <div className="min-h-screen bg-[#071426] text-white flex flex-col">
+    <div className="relative min-h-screen bg-[#071426] text-white flex flex-col">
+      <RotatingBackground variant={isWelcomeView ? 'hero' : 'ambient'} />
+
       {/* Top Bar Contract: strictly 3 zones */}
-      <header className="no-print bg-[#0C213D] border-b border-[#1E3A5F] px-4 sm:px-6 lg:px-8 py-3.5">
+      <header className="no-print relative z-10 bg-[#0C213D]/95 backdrop-blur-sm border-b border-[#1E3A5F] px-4 sm:px-6 lg:px-8 py-3.5">
         <div className="w-full flex items-center justify-between gap-6">
           <a
             href="./"
@@ -379,7 +384,7 @@ export default function App() {
 
       {/* Workspace Filter & Action Toolbar */}
       {activeWorkspace && (
-        <div className="no-print bg-[#0A1B33] border-b border-[#1E3A5F] px-4 sm:px-6 lg:px-8 py-2.5">
+        <div className="no-print relative z-10 bg-[#0A1B33]/92 backdrop-blur-sm border-b border-[#1E3A5F] px-4 sm:px-6 lg:px-8 py-2.5">
           <div className="w-full flex flex-wrap items-center justify-between gap-3">
             {/* Mobile Tab Switcher + Date Filters */}
             <div className="flex flex-wrap items-center gap-2.5">
@@ -549,7 +554,7 @@ export default function App() {
       )}
 
       {/* Main Content */}
-      <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <main className="relative z-10 flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         {!authReady || workspaceLoading ? (
           <div className="space-y-6">
             <div className="h-8 w-72 bg-[#112B4E] rounded animate-pulse" />
@@ -562,7 +567,7 @@ export default function App() {
           </div>
         ) : !user && !activeWorkspace ? (
           <div className="max-w-3xl mx-auto py-12">
-            <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-8 md:p-10">
+            <div className="bg-[#0C213D]/85 backdrop-blur-md border border-[#264975] rounded-xl p-8 md:p-10 shadow-2xl">
               <p className="text-xs font-medium text-slate-300">
                 Control Operativo Pesquero · 2025 – 2026+
               </p>
@@ -729,7 +734,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="no-print border-t border-[#1E3A5F] bg-[#0C213D] px-4 sm:px-6 lg:px-8 py-4 text-xs text-slate-400">
+      <footer className="no-print relative z-10 border-t border-[#1E3A5F] bg-[#0C213D]/95 backdrop-blur-sm px-4 sm:px-6 lg:px-8 py-4 text-xs text-slate-400">
         <div className="w-full flex flex-wrap items-center justify-between gap-3">
           <span>INFODIA Analytics · Plataforma de Gestión de Capturas y Flota</span>
           <span className="text-slate-300">
