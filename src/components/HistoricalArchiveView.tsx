@@ -188,7 +188,7 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
             </h2>
           </div>
           <span className="text-xs text-slate-400">
-            Iniciales: Lunes (L), Martes (M), Miércoles (X), Jueves (J), Viernes (V), Sábado (S), Domingo (D) · Clic en día celeste para abrir
+            Iniciales: Lunes (L), Martes (M), Miércoles (X), Jueves (J), Viernes (V), Sábado (S), Domingo (D) · Clic en día celeste para ver PDF original
           </span>
         </div>
 
@@ -230,8 +230,8 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
                           {rep ? (
                             <button
                               type="button"
-                              onClick={() => onSelectReport(rep.reportId)}
-                              title={`${dayFullName} ${iso} · ${formatTon(rep.summary.totalGeneralMes, 1)} t`}
+                              onClick={() => setViewerReport(rep)}
+                              title={`${dayFullName} ${iso} · ${formatTon(rep.summary.totalGeneralMes, 1)} t · Clic para ver PDF original`}
                               className={`w-full min-w-[24px] h-8 rounded flex flex-col items-center justify-center leading-tight transition-colors cursor-pointer ${
                                 isActive
                                   ? 'bg-sky-300 text-[#071426] ring-1 ring-white'
@@ -430,6 +430,7 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
         workspaceId={workspaceId}
         report={viewerReport}
         onClose={() => setViewerReport(null)}
+        onOpenInDashboard={onSelectReport}
       />
     </div>
   );

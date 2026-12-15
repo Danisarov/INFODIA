@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Download,
+  ExternalLink,
   FileSpreadsheet,
   FileText,
   Loader2,
@@ -24,6 +25,7 @@ interface InfodiaPdfViewerModalProps {
   workspaceId: string;
   report: InfodiaReportDoc | null;
   onClose: () => void;
+  onOpenInDashboard?: (reportId: string) => void;
 }
 
 export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
@@ -31,6 +33,7 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
   workspaceId,
   report,
   onClose,
+  onOpenInDashboard,
 }) => {
   const [loading, setLoading] = useState(false);
   const [rendering, setRendering] = useState(false);
@@ -256,6 +259,20 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {onOpenInDashboard && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenInDashboard(report.reportId);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#112B4E] border border-[#1E3A5F] text-slate-100 hover:bg-[#173866] cursor-pointer"
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-sky-300" />
+                Abrir en INFODIA
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleDownloadPdf}
