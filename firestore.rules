@@ -161,6 +161,26 @@ service cloud.firestore {
         data.resumenAnual is list && data.resumenAnual.size() <= 15 && (data.resumenAnual.size() == 0 || data.resumenAnual[0] is map);
     }
 
+    function isValidInfodiaReportFile(data) {
+      return data.keys().hasAll([
+          'reportId', 'fileName', 'sourceFormat', 'mimeType', 'byteSize',
+          'base64Data', 'uploadedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'reportId', 'fileName', 'sourceFormat', 'mimeType', 'byteSize',
+          'base64Data', 'uploadedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.reportId is string && data.reportId.size() <= 32 && isValidId(data.reportId) &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+        data.sourceFormat in ['pdf', 'excel'] &&
+        data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 120 &&
+        data.byteSize is int && data.byteSize >= 1 && data.byteSize <= 700000 &&
+        data.base64Data is string && data.base64Data.size() >= 1 && data.base64Data.size() <= 960000 &&
+        data.uploadedBy is string && isValidId(data.uploadedBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
     // --- Collection Rules ---
 
     // Global Google Sites read-only published pointer (exact doc get only; never list)
@@ -283,6 +303,31 @@ service cloud.firestore {
             'companyName', 'uploadedByName', 'updatedAt', 'summary', 'capturasMes',
             'capturasAnuales', 'cuotas', 'pamFleet', 'descargasPam',
             'artesanalesDiarios', 'artesanalesTotales', 'flotaTerceros', 'resumenAnual'
+          ]) &&
+          isWorkspaceEditor(workspaceId);
+        allow delete: if isVerifiedEmail() && isValidId(workspaceId) && isValidId(reportId) &&
+          isWorkspaceEditor(workspaceId);
+      }
+
+      // Original INFODIA source files stored separately for on-demand historical viewing/download
+      match /reportFiles/{reportId} {
+        allow get: if isValidId(workspaceId) && isValidId(reportId) &&
+          (isWorkspacePublic(workspaceId) || (isSignedIn() && isWorkspaceMember(workspaceId)));
+        allow list: if false;
+        allow create: if isVerifiedEmail() && isValidId(workspaceId) && isValidId(reportId) &&
+          isValidInfodiaReportFile(incoming()) &&
+          incoming().reportId == reportId &&
+          incoming().uploadedBy == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/workspaces/$(workspaceId)) &&
+          isWorkspaceEditor(workspaceId);
+        allow update: if isVerifiedEmail() && isValidId(workspaceId) && isValidId(reportId) &&
+          isValidInfodiaReportFile(incoming()) &&
+          incoming().reportId == existing().reportId &&
+          incoming().uploadedBy == existing().uploadedBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'fileName', 'sourceFormat', 'mimeType', 'byteSize', 'base64Data', 'updatedAt'
           ]) &&
           isWorkspaceEditor(workspaceId);
         allow delete: if isVerifiedEmail() && isValidId(workspaceId) && isValidId(reportId) &&

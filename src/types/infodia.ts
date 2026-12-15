@@ -158,6 +158,18 @@ export interface InfodiaReportDoc extends InfodiaReportPayload {
   updatedAt?: unknown;
 }
 
+export interface InfodiaReportFileDoc {
+  reportId: string;
+  fileName: string;
+  sourceFormat: 'pdf' | 'excel';
+  mimeType: string;
+  byteSize: number;
+  base64Data: string;
+  uploadedBy: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
 export interface WorkspaceInfo {
   workspaceId: string;
   name: string;

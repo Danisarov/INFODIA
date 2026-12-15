@@ -24,3 +24,29 @@ export function getPamBadgeClasses(vesselName: string | undefined | null): strin
 
   return 'bg-[#112B4E] text-white border border-[#1E3A5F]';
 }
+
+export function getPamChartPalette(pamName: string | undefined | null): {
+  frontColor: string;
+  topColor: string;
+  sideColor: string;
+} {
+  const normalized = (pamName || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .trim();
+
+  if (normalized.includes('VICHUQUEN')) {
+    return { frontColor: '#98BE88', topColor: '#B6D7A8', sideColor: '#729763' };
+  }
+  if (normalized.includes('QUERELEMA')) {
+    return { frontColor: '#E8C96B', topColor: '#FBE098', sideColor: '#BD9E46' };
+  }
+  if (normalized.includes('DON MANUEL')) {
+    return { frontColor: '#81A8EA', topColor: '#A4C2F4', sideColor: '#5B81C4' };
+  }
+  if (normalized.includes('PANILONCO')) {
+    return { frontColor: '#D97B7B', topColor: '#EA9999', sideColor: '#AE5555' };
+  }
+  return { frontColor: '#94A3B8', topColor: '#CBD5E1', sideColor: '#475569' };
+}

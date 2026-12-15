@@ -1,9 +1,22 @@
 import React, { useMemo, useState } from 'react';
-import { FileSpreadsheet, FileText, Search, Trash2, Calendar } from 'lucide-react';
+import {
+  Calendar,
+  Download,
+  Eye,
+  FileSpreadsheet,
+  FileText,
+  Loader2,
+  Search,
+  Trash2,
+} from 'lucide-react';
 import { MONTH_NAMES_ES, type InfodiaReportDoc } from '../types/infodia';
 import { formatDateEs, formatPct, formatTon } from '../utils/formatters';
+import { loadInfodiaReportFile } from '../lib/firebase';
+import { downloadPublishedInfodia } from '../utils/infodiaPdfGenerator';
+import { InfodiaPdfViewerModal } from './InfodiaPdfViewerModal';
 
 interface HistoricalArchiveViewProps {
+  workspaceId: string;
   reports: InfodiaReportDoc[];
   activeReportId: string;
   canEdit: boolean;
@@ -24,6 +37,7 @@ const WEEKDAY_NAMES_ES = [
 ] as const;
 
 export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
+  workspaceId,
   reports,
   activeReportId,
   canEdit,
@@ -36,6 +50,8 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
     return reports[0]?.year || new Date().getFullYear();
   });
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [viewerReport, setViewerReport] = useState<InfodiaReportDoc | null>(null);
 
   const availableYears = useMemo(() => {
     const set = new Set<number>([2025, 2026]);
@@ -81,6 +97,22 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
       await onDeleteReport(reportId);
     } finally {
       setDeletingId(null);
+    }
+  };
+
+  const handleDownloadReport = async (e: React.MouseEvent, report: InfodiaReportDoc) => {
+    e.stopPropagation();
+    setDownloadingId(report.reportId);
+    try {
+      let originalFile = null;
+      try {
+        originalFile = await loadInfodiaReportFile(workspaceId, report.reportId);
+      } catch {
+        originalFile = null;
+      }
+      downloadPublishedInfodia(report, originalFile);
+    } finally {
+      setDownloadingId(null);
     }
   };
 
@@ -339,9 +371,35 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
+                              setViewerReport(r);
+                            }}
+                            title="Visualizar PDF INFODIA"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-100 bg-[#112B4E] border border-[#1E3A5F] rounded-md hover:bg-[#173866] cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-slate-300" />
+                            Ver PDF
+                          </button>
+                          <button
+                            type="button"
+                            disabled={downloadingId === r.reportId}
+                            onClick={(e) => handleDownloadReport(e, r)}
+                            title="Descargar INFODIA publicado"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-100 bg-[#112B4E] border border-[#1E3A5F] rounded-md hover:bg-[#173866] disabled:opacity-50 cursor-pointer"
+                          >
+                            {downloadingId === r.reportId ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-300" />
+                            ) : (
+                              <Download className="w-3.5 h-3.5 text-slate-300" />
+                            )}
+                            Descargar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
                               onSelectReport(r.reportId);
                             }}
-                            className="text-xs font-medium text-slate-200 hover:text-white underline-offset-2 hover:underline cursor-pointer"
+                            className="text-xs font-medium text-slate-200 hover:text-white underline-offset-2 hover:underline cursor-pointer px-1"
                           >
                             Abrir
                           </button>
@@ -366,6 +424,13 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
           </table>
         </div>
       </div>
+
+      <InfodiaPdfViewerModal
+        open={Boolean(viewerReport)}
+        workspaceId={workspaceId}
+        report={viewerReport}
+        onClose={() => setViewerReport(null)}
+      />
     </div>
   );
 };

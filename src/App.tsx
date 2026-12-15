@@ -32,13 +32,14 @@ import { SAMPLE_INFODIA_2026_12_13 } from './data/sampleInfodia';
 import { DashboardOverview } from './components/DashboardOverview';
 import { AnnualGlobalView } from './components/AnnualGlobalView';
 import { HistoricalArchiveView } from './components/HistoricalArchiveView';
-import { FleetAndLandingsView } from './components/FleetAndLandingsView';
+import { TodayInfodiaView } from './components/TodayInfodiaView';
 import { UploadModal } from './components/UploadModal';
 import { ShareModal } from './components/ShareModal';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAControls';
 import { RotatingBackground } from './components/RotatingBackground';
+import { formatDateEs } from './utils/formatters';
 
-type ActiveTab = 'overview' | 'annual' | 'archive' | 'fleet';
+type ActiveTab = 'infodia' | 'annual' | 'archive';
 
 export default function App() {
   const [authReady, setAuthReady] = useState(false);
@@ -52,7 +53,8 @@ export default function App() {
   const [reportsLoading, setReportsLoading] = useState(false);
   const [asyncError, setAsyncError] = useState<Error | null>(null);
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('infodia');
+  const [focusToday, setFocusToday] = useState<boolean>(true);
   const [selectedYear, setSelectedYear] = useState<number | 'all'>('all');
   const [selectedMonth, setSelectedMonth] = useState<number | 'all'>('all');
   const [selectedReportId, setSelectedReportId] = useState<string>('');
@@ -171,6 +173,11 @@ export default function App() {
     return unsubscribe;
   }, [authReady, activeWsId]);
 
+  const todayIso = useMemo(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }, []);
+
   const availableYears = useMemo(() => {
     const years = Array.from(new Set(reports.map((r) => r.year))).sort((a, b) => b - a);
     return years;
@@ -250,6 +257,7 @@ export default function App() {
       setSelectedYear('all');
       setSelectedMonth('all');
       setSelectedReportId(SAMPLE_INFODIA_2026_12_13.reportId);
+      setFocusToday(SAMPLE_INFODIA_2026_12_13.reportDate === todayIso);
     } finally {
       setLoadingSample(false);
     }
@@ -262,15 +270,33 @@ export default function App() {
 
   const handlePrevDay = () => {
     if (activeIndex < filteredReports.length - 1) {
+      setFocusToday(false);
       setSelectedReportId(filteredReports[activeIndex + 1].reportId);
     }
   };
 
   const handleNextDay = () => {
     if (activeIndex > 0) {
+      setFocusToday(false);
       setSelectedReportId(filteredReports[activeIndex - 1].reportId);
     }
   };
+
+  const handleSelectToday = () => {
+    setSelectedYear('all');
+    setSelectedMonth('all');
+    setSelectedReportId('');
+    setFocusToday(true);
+    setActiveTab('infodia');
+  };
+
+  const handleSelectHistoricalReport = (reportId: string) => {
+    setSelectedReportId(reportId);
+    setFocusToday(reportId === todayIso);
+    setActiveTab('infodia');
+  };
+
+  const targetDailyIso = focusToday ? todayIso : activeReport?.reportDate || todayIso;
 
   const isWelcomeView = authReady && !workspaceLoading && !user && !activeWorkspace;
 
@@ -292,14 +318,14 @@ export default function App() {
             <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-400">
               <button
                 type="button"
-                onClick={() => setActiveTab('overview')}
+                onClick={() => setActiveTab('infodia')}
                 className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
-                  activeTab === 'overview'
+                  activeTab === 'infodia'
                     ? 'text-white border-b-2 border-slate-300'
                     : 'hover:text-slate-200'
                 }`}
               >
-                Resumen
+                INFODIA
               </button>
               <button
                 type="button"
@@ -322,17 +348,6 @@ export default function App() {
                 }`}
               >
                 Histórico
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('fleet')}
-                className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer ${
-                  activeTab === 'fleet'
-                    ? 'text-white border-b-2 border-slate-300'
-                    : 'hover:text-slate-200'
-                }`}
-              >
-                Flota y Descargas
               </button>
               <button
                 type="button"
@@ -389,7 +404,7 @@ export default function App() {
             {/* Mobile Tab Switcher + Date Filters */}
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="flex md:hidden items-center gap-1 p-1 bg-[#112B4E] rounded-lg">
-                {(['overview', 'annual', 'archive', 'fleet'] as ActiveTab[]).map((tab) => (
+                {(['infodia', 'annual', 'archive'] as ActiveTab[]).map((tab) => (
                   <button
                     key={tab}
                     type="button"
@@ -398,16 +413,23 @@ export default function App() {
                       activeTab === tab ? 'bg-slate-600 text-white' : 'text-slate-300'
                     }`}
                   >
-                    {tab === 'overview'
-                      ? 'Resumen'
-                      : tab === 'annual'
-                      ? 'Anual'
-                      : tab === 'archive'
-                      ? 'Histórico'
-                      : 'Flota'}
+                    {tab === 'infodia' ? 'INFODIA' : tab === 'annual' ? 'Anual' : 'Histórico'}
                   </button>
                 ))}
               </div>
+
+              <button
+                type="button"
+                onClick={handleSelectToday}
+                className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                  focusToday && activeTab === 'infodia'
+                    ? 'bg-slate-600 border-slate-400 text-white'
+                    : 'bg-[#112B4E] border-[#1E3A5F] text-slate-200 hover:bg-[#173866]'
+                }`}
+                title={`Ver estado de hoy (${todayIso})`}
+              >
+                Hoy
+              </button>
 
               <select
                 aria-label="Filtrar por año"
@@ -416,6 +438,7 @@ export default function App() {
                   const val = e.target.value;
                   setSelectedYear(val === 'all' ? 'all' : Number(val));
                   setSelectedReportId('');
+                  setFocusToday(false);
                 }}
                 className="px-2.5 py-1.5 text-xs border border-[#1E3A5F] rounded-lg bg-[#112B4E] text-slate-100"
               >
@@ -434,6 +457,7 @@ export default function App() {
                   const val = e.target.value;
                   setSelectedMonth(val === 'all' ? 'all' : Number(val));
                   setSelectedReportId('');
+                  setFocusToday(false);
                 }}
                 className="px-2.5 py-1.5 text-xs border border-[#1E3A5F] rounded-lg bg-[#112B4E] text-slate-100"
               >
@@ -459,7 +483,10 @@ export default function App() {
                   <select
                     aria-label="Seleccionar día INFODIA"
                     value={activeReport?.reportId || ''}
-                    onChange={(e) => setSelectedReportId(e.target.value)}
+                    onChange={(e) => {
+                      setSelectedReportId(e.target.value);
+                      setFocusToday(e.target.value === todayIso);
+                    }}
                     className="px-2.5 py-1.5 text-xs font-mono border border-[#1E3A5F] rounded-lg bg-[#112B4E] text-white"
                   >
                     {filteredReports.map((r) => (
@@ -648,6 +675,97 @@ export default function App() {
               ))}
             </div>
           </div>
+        ) : activeTab === 'infodia' ? (
+          <div className="space-y-8">
+            <TodayInfodiaView
+              workspaceId={activeWsId}
+              targetIso={targetDailyIso}
+              todayIso={todayIso}
+              isViewingToday={focusToday}
+              allReports={reports}
+              canEdit={canEdit}
+              onOpenUpload={() => setUploadOpen(true)}
+              onSelectToday={handleSelectToday}
+              onSelectReport={handleSelectHistoricalReport}
+            />
+
+            {activeReport ? (
+              <div className="pt-6 border-t border-[#1E3A5F] space-y-4">
+                {focusToday && targetDailyIso !== activeReport.reportDate && (
+                  <div className="px-4 py-2.5 rounded-lg bg-[#0C213D] border border-[#1E3A5F] text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      Resumen Operativo, Flota y Descargas correspondiente al último reporte publicado:{' '}
+                      <strong className="text-white">{formatDateEs(activeReport.reportDate)}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectHistoricalReport(activeReport.reportId)}
+                      className="text-xs font-medium text-slate-200 hover:text-white underline cursor-pointer"
+                    >
+                      Ver detalle diario de esa fecha
+                    </button>
+                  </div>
+                )}
+                <DashboardOverview
+                  activeReport={activeReport}
+                  allReports={reports}
+                  selectedYear={selectedYear}
+                  selectedMonth={selectedMonth}
+                  onNavigateTab={setActiveTab}
+                />
+              </div>
+            ) : (
+              reports.length > 0 && (
+                <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-8 text-center">
+                  <p className="text-sm text-slate-300">
+                    No existen reportes INFODIA para el filtro seleccionado ({selectedYear === 'all' ? 'Todos los años' : selectedYear}{' '}
+                    {selectedMonth === 'all' ? '' : `· ${MONTH_NAMES_ES[selectedMonth - 1]}`}).
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedYear('all');
+                      setSelectedMonth('all');
+                      setFocusToday(false);
+                    }}
+                    className="mt-4 px-4 py-2 text-xs font-medium text-white bg-slate-600 border border-slate-500/60 rounded-lg hover:bg-slate-500 cursor-pointer"
+                  >
+                    Limpiar filtros
+                  </button>
+                </div>
+              )
+            )}
+
+            {reports.length === 0 && canEdit && (
+              <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
+                <div className="text-xs text-slate-300">
+                  <p className="text-sm font-semibold text-white">Comienza cargando tus archivos INFODIA</p>
+                  <p className="mt-0.5 text-slate-400">
+                    Sube archivos PDF o Excel (2025, 2026 o actuales) para activar el Resumen Operativo, Flota y Descargas.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setUploadOpen(true)}
+                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-slate-600 border border-slate-500/60 rounded-lg hover:bg-slate-500 transition-colors cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    Subir PDF o Excel INFODIA
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loadingSample}
+                    onClick={handleLoadSample}
+                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-100 bg-[#112B4E] border border-[#1E3A5F] rounded-lg hover:bg-[#173866] transition-colors cursor-pointer"
+                  >
+                    <FileText className="w-3.5 h-3.5 text-slate-300" />
+                    {loadingSample ? 'Cargando...' : 'Cargar INFODIA de muestra (13-12-2026)'}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         ) : reports.length === 0 ? (
           <div className="max-w-2xl mx-auto bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-8 text-center">
             <Upload className="w-10 h-10 mx-auto text-slate-300" />
@@ -700,15 +818,6 @@ export default function App() {
           </div>
         ) : (
           <>
-            {activeTab === 'overview' && (
-              <DashboardOverview
-                activeReport={activeReport}
-                allReports={reports}
-                selectedYear={selectedYear}
-                selectedMonth={selectedMonth}
-                onNavigateTab={setActiveTab}
-              />
-            )}
             {activeTab === 'annual' && (
               <AnnualGlobalView
                 activeReport={activeReport}
@@ -718,18 +827,15 @@ export default function App() {
             )}
             {activeTab === 'archive' && (
               <HistoricalArchiveView
+                workspaceId={activeWsId}
                 reports={filteredReports}
                 activeReportId={activeReport.reportId}
                 canEdit={canEdit}
-                onSelectReport={(id) => {
-                  setSelectedReportId(id);
-                  setActiveTab('overview');
-                }}
+                onSelectReport={handleSelectHistoricalReport}
                 onDeleteReport={handleDeleteReport}
                 onOpenUpload={() => setUploadOpen(true)}
               />
             )}
-            {activeTab === 'fleet' && <FleetAndLandingsView report={activeReport} />}
           </>
         )}
       </main>
@@ -755,6 +861,8 @@ export default function App() {
                 setSelectedYear('all');
                 setSelectedMonth('all');
                 setSelectedReportId(reportDate);
+                setFocusToday(reportDate === todayIso);
+                setActiveTab('infodia');
               }}
             />
           )}

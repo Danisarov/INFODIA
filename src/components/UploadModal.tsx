@@ -3,7 +3,7 @@ import { CheckCircle2, FileSpreadsheet, FileText, Loader2, Upload, X, AlertCircl
 import type { User } from 'firebase/auth';
 import type { InfodiaReportPayload } from '../types/infodia';
 import { SAMPLE_INFODIA_2026_12_13 } from '../data/sampleInfodia';
-import { saveInfodiaReport } from '../lib/firebase';
+import { saveInfodiaReport, saveInfodiaReportFile } from '../lib/firebase';
 import { parseInfodiaFileInBrowser } from '../utils/infodiaBrowserParser';
 
 interface UploadQueueItem {
@@ -136,6 +136,34 @@ export const UploadModal: React.FC<UploadModalProps> = ({
         );
 
         await saveInfodiaReport(workspaceId, extractedReport, user);
+
+        // Store original uploaded file for on-demand historical download / PDF viewing when within size limit
+        if (item.file.size > 0 && item.file.size <= 680000) {
+          try {
+            const base64Data = await readFileAsBase64(item.file);
+            if (base64Data.length <= 950000) {
+              const fallbackMime =
+                item.format === 'pdf'
+                  ? 'application/pdf'
+                  : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+              await saveInfodiaReportFile(
+                workspaceId,
+                {
+                  reportId: extractedReport.reportId,
+                  fileName: item.file.name,
+                  sourceFormat: item.format,
+                  mimeType: item.file.type || fallbackMime,
+                  byteSize: item.file.size,
+                  base64Data,
+                },
+                user
+              );
+            }
+          } catch {
+            // Do not block report accumulation if optional binary attachment fails
+          }
+        }
+
         lastSavedDate = extractedReport.reportDate;
 
         setQueue((prev) =>

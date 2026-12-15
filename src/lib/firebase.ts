@@ -25,7 +25,12 @@ import {
   type Unsubscribe,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
-import type { InfodiaReportDoc, InfodiaReportPayload, WorkspaceInfo } from '../types/infodia';
+import type {
+  InfodiaReportDoc,
+  InfodiaReportFileDoc,
+  InfodiaReportPayload,
+  WorkspaceInfo,
+} from '../types/infodia';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -415,12 +420,91 @@ export async function saveInfodiaReport(
   }
 }
 
+export async function saveInfodiaReportFile(
+  workspaceId: string,
+  filePayload: {
+    reportId: string;
+    fileName: string;
+    sourceFormat: 'pdf' | 'excel';
+    mimeType: string;
+    byteSize: number;
+    base64Data: string;
+  },
+  user: User
+): Promise<void> {
+  // Enforce Firestore document size boundary cleanly
+  if (filePayload.byteSize <= 0 || filePayload.byteSize > 700000 || filePayload.base64Data.length > 960000) {
+    return;
+  }
+
+  const filePath = `workspaces/${workspaceId}/reportFiles/${filePayload.reportId}`;
+  const fileRef = doc(db, 'workspaces', workspaceId, 'reportFiles', filePayload.reportId);
+
+  let exists = false;
+  try {
+    const snap = await getDoc(fileRef);
+    exists = snap.exists();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, filePath);
+  }
+
+  if (exists) {
+    try {
+      await updateDoc(fileRef, {
+        fileName: filePayload.fileName.slice(0, 200),
+        sourceFormat: filePayload.sourceFormat,
+        mimeType: filePayload.mimeType.slice(0, 120),
+        byteSize: filePayload.byteSize,
+        base64Data: filePayload.base64Data,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, filePath);
+    }
+  } else {
+    try {
+      await setDoc(fileRef, {
+        reportId: filePayload.reportId,
+        fileName: filePayload.fileName.slice(0, 200),
+        sourceFormat: filePayload.sourceFormat,
+        mimeType: filePayload.mimeType.slice(0, 120),
+        byteSize: filePayload.byteSize,
+        base64Data: filePayload.base64Data,
+        uploadedBy: user.uid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, filePath);
+    }
+  }
+}
+
+export async function loadInfodiaReportFile(
+  workspaceId: string,
+  reportId: string
+): Promise<InfodiaReportFileDoc | null> {
+  const filePath = `workspaces/${workspaceId}/reportFiles/${reportId}`;
+  try {
+    const snap = await getDoc(doc(db, 'workspaces', workspaceId, 'reportFiles', reportId));
+    if (!snap.exists()) return null;
+    return snap.data() as InfodiaReportFileDoc;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, filePath);
+  }
+}
+
 export async function removeInfodiaReport(workspaceId: string, reportId: string): Promise<void> {
   const reportPath = `workspaces/${workspaceId}/reports/${reportId}`;
   try {
     await deleteDoc(doc(db, 'workspaces', workspaceId, 'reports', reportId));
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, reportPath);
+  }
+  try {
+    await deleteDoc(doc(db, 'workspaces', workspaceId, 'reportFiles', reportId));
+  } catch {
+    // Original file may not exist for older uploads
   }
 }
 

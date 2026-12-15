@@ -6,38 +6,13 @@ import {
   type InfodiaReportDoc,
 } from '../types/infodia';
 import { formatDateEs, formatInt, formatPct, formatTon } from '../utils/formatters';
-import { getPamBadgeClasses } from '../utils/pamColors';
+import { getPamBadgeClasses, getPamChartPalette } from '../utils/pamColors';
 import { BarChart3D, PieChart3D, type Bar3DItem, type Pie3DSlice } from './Charts3D';
 
 interface AnnualGlobalViewProps {
   activeReport: InfodiaReportDoc;
   allReports: InfodiaReportDoc[];
   selectedYear: number | 'all';
-}
-
-function getPamChartPalette(pamName: string): {
-  frontColor: string;
-  topColor: string;
-  sideColor: string;
-} {
-  const normalized = (pamName || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toUpperCase();
-
-  if (normalized.includes('VICHUQUEN')) {
-    return { frontColor: '#98BE88', topColor: '#B6D7A8', sideColor: '#729763' };
-  }
-  if (normalized.includes('QUERELEMA')) {
-    return { frontColor: '#E8C96B', topColor: '#FBE098', sideColor: '#BD9E46' };
-  }
-  if (normalized.includes('DON MANUEL')) {
-    return { frontColor: '#81A8EA', topColor: '#A4C2F4', sideColor: '#5B81C4' };
-  }
-  if (normalized.includes('PANILONCO')) {
-    return { frontColor: '#D97B7B', topColor: '#EA9999', sideColor: '#AE5555' };
-  }
-  return { frontColor: '#94A3B8', topColor: '#CBD5E1', sideColor: '#475569' };
 }
 
 export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({

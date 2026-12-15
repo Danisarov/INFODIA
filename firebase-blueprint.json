@@ -133,6 +133,33 @@
         "flotaTerceros",
         "resumenAnual"
       ]
+    },
+    "InfodiaReportFile": {
+      "title": "InfodiaReportFile",
+      "description": "Original INFODIA source file binary payload (base64) for on-demand historical viewing and download.",
+      "type": "object",
+      "properties": {
+        "reportId": { "type": "string", "maxLength": 32, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "sourceFormat": { "type": "string", "enum": ["pdf", "excel"] },
+        "mimeType": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "byteSize": { "type": "integer" },
+        "base64Data": { "type": "string", "minLength": 1, "maxLength": 960000 },
+        "uploadedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "reportId",
+        "fileName",
+        "sourceFormat",
+        "mimeType",
+        "byteSize",
+        "base64Data",
+        "uploadedBy",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -163,6 +190,10 @@
     "/workspaces/{workspaceId}/reports/{reportId}": {
       "schema": { "$ref": "#/entities/InfodiaReport" },
       "description": "Accumulated daily INFODIA reports keyed by YYYY-MM-DD."
+    },
+    "/workspaces/{workspaceId}/reportFiles/{reportId}": {
+      "schema": { "$ref": "#/entities/InfodiaReportFile" },
+      "description": "Original uploaded INFODIA files stored separately for on-demand download and PDF preview."
     }
   }
 }
