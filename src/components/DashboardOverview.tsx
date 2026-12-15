@@ -24,8 +24,10 @@ import {
   type InfodiaReportDoc,
 } from '../types/infodia';
 import { formatDateEs, formatInt, formatPct, formatTon } from '../utils/formatters';
+import { analyzePamQth } from '../utils/chileCoastQth';
 import { getPamBadgeClasses, getPamChartPalette } from '../utils/pamColors';
 import { BarChart3D, PieChart3D, type Bar3DItem, type Pie3DSlice } from './Charts3D';
+import { FleetCoastMapPanel } from './FleetCoastMapPanel';
 
 interface DashboardOverviewProps {
   activeReport: InfodiaReportDoc;
@@ -703,6 +705,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         </div>
       </div>
 
+      {/* Daily Chilean Coast QTH Map & Geo Breakdown */}
+      <FleetCoastMapPanel report={activeReport} />
+
       {/* Integrated Fleet & Landings: Flota PAM Propia Full Table */}
       <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl overflow-hidden">
         <div className="px-6 py-4 border-b border-[#1E3A5F] flex flex-wrap items-center justify-between gap-2">
@@ -743,27 +748,41 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   </td>
                 </tr>
               ) : (
-                pamFleet.map((v, i) => (
-                  <tr key={`${v.pam}_${i}`} className="hover:bg-[#112B4E]/60">
-                    <td className="py-2 px-3 whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center justify-center min-w-[106px] px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wide ${getPamBadgeClasses(v.pam)}`}
-                      >
-                        {v.pam}
-                      </span>
-                    </td>
-                    <td className="py-2.5 px-3 text-slate-300 whitespace-nowrap">{v.patron || '—'}</td>
-                    <td className="py-2.5 px-3 font-mono text-slate-400 whitespace-nowrap">{v.etd || '—'}</td>
-                    <td className="py-2.5 px-3 font-mono text-slate-400 whitespace-nowrap">{v.qth || '—'}</td>
-                    <td className="py-2.5 px-3 text-slate-300 min-w-[200px]">{v.condicion || '—'}</td>
-                    <td className="py-2.5 px-3 text-right font-mono text-white">{formatTon(v.jurelMensual)}</td>
-                    <td className="py-2.5 px-3 text-right font-mono text-slate-400">{formatTon(v.cabMensual)}</td>
-                    <td className="py-2.5 px-3 text-right font-mono text-white">{formatTon(v.jurelAnual)}</td>
-                    <td className="py-2.5 px-3 text-right font-mono text-slate-400">{formatTon(v.caballaAnual)}</td>
-                    <td className="py-2.5 px-3 text-right font-mono font-semibold text-white">{formatTon(v.totalAnual)}</td>
-                    <td className="py-2.5 px-3 text-right font-mono text-slate-300">{v.mareasAnuales}</td>
-                  </tr>
-                ))
+                pamFleet.map((v, i) => {
+                  const geo = analyzePamQth(v.pam, v.qth, v.condicion);
+                  return (
+                    <tr key={`${v.pam}_${i}`} className="hover:bg-[#112B4E]/60">
+                      <td className="py-2 px-3 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center justify-center min-w-[106px] px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wide ${getPamBadgeClasses(v.pam)}`}
+                        >
+                          {v.pam}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 text-slate-300 whitespace-nowrap">{v.patron || '—'}</td>
+                      <td className="py-2.5 px-3 font-mono text-slate-400 whitespace-nowrap">{v.etd || '—'}</td>
+                      <td className="py-2.5 px-3 font-mono text-slate-200 whitespace-nowrap">
+                        <span>{v.qth || '—'}</span>
+                        {geo.status === 'coords' && geo.distanceNm !== null ? (
+                          <span className="block font-sans text-[10px] text-slate-400">
+                            {geo.distanceNm.toFixed(1)} mn · {geo.comuna}
+                          </span>
+                        ) : geo.status === 'port' ? (
+                          <span className="block font-sans text-[10px] text-slate-400">
+                            Puerto · {geo.comuna}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="py-2.5 px-3 text-slate-300 min-w-[200px]">{v.condicion || '—'}</td>
+                      <td className="py-2.5 px-3 text-right font-mono text-white">{formatTon(v.jurelMensual)}</td>
+                      <td className="py-2.5 px-3 text-right font-mono text-slate-400">{formatTon(v.cabMensual)}</td>
+                      <td className="py-2.5 px-3 text-right font-mono text-white">{formatTon(v.jurelAnual)}</td>
+                      <td className="py-2.5 px-3 text-right font-mono text-slate-400">{formatTon(v.caballaAnual)}</td>
+                      <td className="py-2.5 px-3 text-right font-mono font-semibold text-white">{formatTon(v.totalAnual)}</td>
+                      <td className="py-2.5 px-3 text-right font-mono text-slate-300">{v.mareasAnuales}</td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
             {pamFleet.length > 0 && (
