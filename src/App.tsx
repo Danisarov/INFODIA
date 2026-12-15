@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
-  Globe,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
@@ -9,7 +8,7 @@ import {
   LogIn,
   LogOut,
   Plus,
-  Share2,
+  Settings,
   Upload,
 } from 'lucide-react';
 import {
@@ -24,7 +23,6 @@ import {
   logoutUser,
   removeInfodiaReport,
   saveInfodiaReport,
-  setWorkspacePublicSitesAccess,
   subscribeAuth,
   subscribeWorkspaceReports,
 } from './lib/firebase';
@@ -35,7 +33,7 @@ import { HistoricalArchiveView } from './components/HistoricalArchiveView';
 import { TodayInfodiaView } from './components/TodayInfodiaView';
 import { UploadModal } from './components/UploadModal';
 import { ShareModal } from './components/ShareModal';
-import { OfflineIndicator, PWAInstallButton } from './components/PWAControls';
+import { OfflineIndicator } from './components/PWAControls';
 import { RotatingBackground } from './components/RotatingBackground';
 import { formatDateEs } from './utils/formatters';
 
@@ -63,8 +61,6 @@ export default function App() {
   const [shareOpen, setShareOpen] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [loadingSample, setLoadingSample] = useState(false);
-
-  const [togglingPublic, setTogglingPublic] = useState(false);
 
   // Throw Firestore listener errors inside render so ErrorBoundary surfaces them
   if (asyncError) {
@@ -215,21 +211,6 @@ export default function App() {
     );
   };
 
-  const handleQuickTogglePublicSites = async () => {
-    if (!user || !activeWorkspace || activeWorkspace.role !== 'owner') return;
-    setTogglingPublic(true);
-    setWorkspaceError(null);
-    const nextState = !activeWorkspace.publicRead;
-    try {
-      await setWorkspacePublicSitesAccess(activeWorkspace, user, nextState);
-      handlePublicAccessChanged(activeWorkspace.workspaceId, nextState);
-    } catch (err) {
-      setWorkspaceError(err instanceof Error ? err.message : 'No se pudo actualizar acceso público.');
-    } finally {
-      setTogglingPublic(false);
-    }
-  };
-
   const handleSignIn = async () => {
     setSigningIn(true);
     setWorkspaceError(null);
@@ -354,7 +335,7 @@ export default function App() {
                 onClick={() => setShareOpen(true)}
                 className="whitespace-nowrap shrink-0 pb-0.5 hover:text-slate-200 transition-colors cursor-pointer"
               >
-                Exportar
+                Configuración
               </button>
             </nav>
           ) : (
@@ -378,8 +359,8 @@ export default function App() {
                   onClick={() => setShareOpen(true)}
                   className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-[#112B4E] border border-[#1E3A5F] rounded-lg hover:bg-[#173866] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <Share2 className="w-3.5 h-3.5 text-slate-300" />
-                  Exportar Datos
+                  <Settings className="w-3.5 h-3.5 text-slate-300" />
+                  Configuración
                 </button>
               )
             ) : (
@@ -528,37 +509,21 @@ export default function App() {
                 </select>
               )}
 
-              {user && activeWorkspace.role === 'owner' && (
-                <button
-                  type="button"
-                  disabled={togglingPublic}
-                  onClick={handleQuickTogglePublicSites}
-                  title="Habilitar o deshabilitar lectura sin inicio de sesión para visitantes de Google Sites"
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    activeWorkspace.publicRead
-                      ? 'bg-slate-600 border-slate-400 text-white'
-                      : 'bg-[#112B4E] border-[#1E3A5F] text-slate-200 hover:bg-[#173866]'
-                  }`}
-                >
-                  <Globe className="w-3.5 h-3.5 text-slate-200" />
-                  {togglingPublic
-                    ? 'Actualizando...'
-                    : activeWorkspace.publicRead
-                    ? 'Sites: Público'
-                    : 'Habilitar para Sites'}
-                </button>
-              )}
-
               <button
                 type="button"
                 onClick={() => setShareOpen(true)}
+                title="Configuración de Google Sites, compartir web y exportación"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-100 bg-[#112B4E] border border-[#1E3A5F] rounded-lg hover:bg-[#173866] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Share2 className="w-3.5 h-3.5 text-slate-300" />
-                Compartir Web
+                <Settings className="w-3.5 h-3.5 text-slate-300" />
+                Configuración
+                {activeWorkspace.publicRead && (
+                  <span
+                    className="w-1.5 h-1.5 rounded-full bg-emerald-400"
+                    title="Sites público activo"
+                  />
+                )}
               </button>
-
-              <PWAInstallButton />
 
               {user && (
                 <div className="flex items-center gap-2 pl-2 border-l border-[#1E3A5F] text-xs text-slate-300">
@@ -638,7 +603,6 @@ export default function App() {
                     Abrir en pestaña nueva
                   </a>
                 )}
-                <PWAInstallButton />
               </div>
 
               <div className="mt-8 pt-6 border-t border-[#1E3A5F] grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs">

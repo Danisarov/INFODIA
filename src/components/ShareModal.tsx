@@ -1,9 +1,21 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Check, Code2, Copy, Download, Globe, Printer, Share2, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  Code2,
+  Copy,
+  Download,
+  Globe,
+  MonitorDown,
+  Printer,
+  Settings,
+  X,
+} from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { InfodiaReportDoc, WorkspaceInfo } from '../types/infodia';
 import { ensureWorkspaceInvite, setWorkspacePublicSitesAccess } from '../lib/firebase';
 import { exportReportsToExcel } from '../utils/formatters';
+import { usePWAInstall } from '../hooks/usePWAInstall';
 
 interface ShareModalProps {
   open: boolean;
@@ -44,6 +56,16 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [togglingPublic, setTogglingPublic] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const { isInstallable, isInstalled, install } = usePWAInstall();
+
+  const isEmbedded = useMemo(() => {
+    try {
+      return window.self !== window.top;
+    } catch {
+      return true;
+    }
+  }, []);
 
   const isAiStudioHost = useMemo(() => {
     const host = window.location.hostname;
@@ -141,9 +163,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       <div className="w-full max-w-xl bg-[#0C213D] border border-[#1E3A5F] rounded-xl overflow-hidden max-h-[90vh] flex flex-col">
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#1E3A5F] shrink-0">
           <div className="flex items-center gap-2.5">
-            <Share2 className="w-4 h-4 text-slate-300" />
+            <Settings className="w-4 h-4 text-slate-300" />
             <h2 className="text-base font-semibold text-white">
-              Compartir vía Web, Google Sites y Exportar
+              Configuración
             </h2>
           </div>
           <button
@@ -350,6 +372,16 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 <Printer className="w-3.5 h-3.5 text-slate-300" />
                 Imprimir / Guardar PDF
               </button>
+              {!isEmbedded && isInstallable && !isInstalled && (
+                <button
+                  type="button"
+                  onClick={() => install()}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 border border-[#1E3A5F] bg-[#112B4E] text-xs font-medium text-slate-100 rounded-lg hover:bg-[#173866] cursor-pointer"
+                >
+                  <MonitorDown className="w-3.5 h-3.5 text-slate-300" />
+                  Instalar en PC
+                </button>
+              )}
             </div>
           </div>
         </div>
