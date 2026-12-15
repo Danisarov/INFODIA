@@ -163,10 +163,10 @@ export const CHILE_COASTLINE_POINTS: LatLon[] = [
   { lat: -36.71, lon: -72.98 }, // Lirquén / Penco
   { lat: -36.74, lon: -73.03 }, // Isla Rocuant / Talcahuano E
   { lat: -36.71, lon: -73.11 }, // Talcahuano
-  { lat: -36.62, lon: -73.10 }, // Península de Tumbes (Norte)
-  { lat: -36.73, lon: -73.14 }, // San Vicente
-  { lat: -36.80, lon: -73.18 }, // Punta Hualpén / Desembocadura Biobío
-  { lat: -36.85, lon: -73.15 }, // San Pedro / Boca Sur
+  { lat: -36.617, lon: -73.119 }, // Península de Tumbes (Norte)
+  { lat: -36.730, lon: -73.140 }, // San Vicente
+  { lat: -36.782, lon: -73.218 }, // Punta Hualpén / Desembocadura Biobío
+  { lat: -36.850, lon: -73.150 }, // San Pedro / Boca Sur
   { lat: -36.94, lon: -73.16 }, // Escuadrón
   { lat: -37.03, lon: -73.15 }, // Coronel
   { lat: -37.09, lon: -73.17 }, // Lota
