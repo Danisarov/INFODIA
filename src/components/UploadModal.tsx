@@ -4,6 +4,7 @@ import type { User } from 'firebase/auth';
 import type { InfodiaReportPayload } from '../types/infodia';
 import { SAMPLE_INFODIA_2026_12_13 } from '../data/sampleInfodia';
 import { saveInfodiaReport } from '../lib/firebase';
+import { parseInfodiaFileInBrowser } from '../utils/infodiaBrowserParser';
 
 interface UploadQueueItem {
   id: string;
@@ -68,6 +69,52 @@ export const UploadModal: React.FC<UploadModalProps> = ({
 
   if (!open) return null;
 
+  const extractReport = async (file: File): Promise<InfodiaReportPayload> => {
+    try {
+      const base64Data = await readFileAsBase64(file);
+      const resp = await fetch('/api/extract-infodia', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fileName: file.name,
+          mimeType: file.type || '',
+          base64Data,
+        }),
+      });
+
+      const rawText = await resp.text();
+      const trimmed = rawText.trim();
+
+      // On static hosts (e.g. GitHub Pages / Firebase Hosting), /api/* returns 404/405 or HTML
+      if (resp.status === 404 || resp.status === 405 || trimmed.startsWith('<')) {
+        return await parseInfodiaFileInBrowser(file);
+      }
+
+      let body: { report?: InfodiaReportPayload; error?: string } = {};
+      try {
+        body = JSON.parse(rawText);
+      } catch {
+        return await parseInfodiaFileInBrowser(file);
+      }
+
+      if (!resp.ok || !body.report) {
+        try {
+          return await parseInfodiaFileInBrowser(file);
+        } catch {
+          throw new Error(body.error || formatServerError(rawText, resp.status));
+        }
+      }
+
+      return body.report;
+    } catch (err) {
+      // Network error or static host without backend API
+      if (err instanceof TypeError || (err instanceof Error && err.message.includes('Failed to fetch'))) {
+        return await parseInfodiaFileInBrowser(file);
+      }
+      throw err;
+    }
+  };
+
   const runExtractionQueue = async (items: UploadQueueItem[]) => {
     setIsProcessing(true);
     let lastSavedDate: string | null = null;
@@ -78,44 +125,23 @@ export const UploadModal: React.FC<UploadModalProps> = ({
       );
 
       try {
-        const base64Data = await readFileAsBase64(item.file);
-        const resp = await fetch('/api/extract-infodia', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            fileName: item.file.name,
-            mimeType: item.file.type || '',
-            base64Data,
-          }),
-        });
-
-        const rawText = await resp.text();
-        let body: { report?: InfodiaReportPayload; error?: string } = {};
-        try {
-          body = JSON.parse(rawText);
-        } catch {
-          throw new Error(formatServerError(rawText, resp.status));
-        }
-
-        if (!resp.ok || !body.report) {
-          throw new Error(body.error || formatServerError(rawText, resp.status));
-        }
+        const extractedReport = await extractReport(item.file);
 
         setQueue((prev) =>
           prev.map((q) =>
             q.id === item.id
-              ? { ...q, status: 'saving', reportDate: body.report!.reportDate }
+              ? { ...q, status: 'saving', reportDate: extractedReport.reportDate }
               : q
           )
         );
 
-        await saveInfodiaReport(workspaceId, body.report, user);
-        lastSavedDate = body.report.reportDate;
+        await saveInfodiaReport(workspaceId, extractedReport, user);
+        lastSavedDate = extractedReport.reportDate;
 
         setQueue((prev) =>
           prev.map((q) =>
             q.id === item.id
-              ? { ...q, status: 'done', reportDate: body.report!.reportDate }
+              ? { ...q, status: 'done', reportDate: extractedReport.reportDate }
               : q
           )
         );

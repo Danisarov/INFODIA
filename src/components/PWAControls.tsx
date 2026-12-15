@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { MonitorDown, WifiOff, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ExternalLink, MonitorDown, WifiOff, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 
@@ -7,12 +7,22 @@ export const PWAInstallButton: React.FC = () => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
 
+  const isEmbedded = useMemo(() => {
+    try {
+      return window.self !== window.top;
+    } catch {
+      return true;
+    }
+  }, []);
+
   if (isInstalled) {
     return null;
   }
 
+  const standaloneUrl = typeof window !== 'undefined' ? window.location.href : './';
+
   const handleClick = async () => {
-    if (isInstallable) {
+    if (!isEmbedded && isInstallable) {
       await install();
     } else {
       setShowGuide(true);
@@ -36,10 +46,10 @@ export const PWAInstallButton: React.FC = () => {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 className="text-base font-semibold text-white">
-                  Instalar INFODIA en tu computador o dispositivo
+                  Instalar INFODIA Analytics en tu PC
                 </h3>
                 <p className="mt-1 text-xs text-slate-400">
-                  Aplicación Web Progresiva (PWA) para acceso directo desde el escritorio
+                  Acceso directo de escritorio independiente (sin barra de navegador)
                 </p>
               </div>
               <button
@@ -52,7 +62,31 @@ export const PWAInstallButton: React.FC = () => {
               </button>
             </div>
 
-            {isIOS ? (
+            {isEmbedded ? (
+              <div className="mt-4 space-y-3 text-xs text-slate-300 leading-relaxed">
+                <div className="p-3 rounded-lg bg-[#091A31] border border-[#264975] text-slate-200">
+                  Estás viendo la aplicación dentro del marco de Google AI Studio. Si instalas desde esta pestaña, el navegador guardará la página de Google AI Studio en lugar de <strong className="text-white">INFODIA Analytics</strong>.
+                </div>
+                <ol className="space-y-2 text-sm list-decimal list-inside">
+                  <li>
+                    Pulsa <strong className="text-white">Abrir app en ventana independiente</strong> abajo (o usa tu URL pública de GitHub Pages).
+                  </li>
+                  <li>
+                    En esa nueva pestaña dedicada, haz clic nuevamente en <strong className="text-white">Instalar en PC</strong> o en el icono de instalación de la barra de direcciones.
+                  </li>
+                </ol>
+                <a
+                  href={standaloneUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setShowGuide(false)}
+                  className="mt-2 w-full inline-flex items-center justify-center gap-2 rounded-lg bg-slate-600 border border-slate-500/60 py-2.5 px-4 text-xs font-medium text-white hover:bg-slate-500 transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Abrir app en ventana independiente
+                </a>
+              </div>
+            ) : isIOS ? (
               <ol className="mt-4 space-y-2 text-sm text-slate-300 list-decimal list-inside">
                 <li>Pulsa el botón <strong className="text-white">Compartir</strong> en la barra de Safari.</li>
                 <li>Desplázate y selecciona <strong className="text-white">Agregar a inicio</strong>.</li>
@@ -60,11 +94,15 @@ export const PWAInstallButton: React.FC = () => {
             ) : (
               <div className="mt-4 space-y-3 text-sm text-slate-300">
                 <p>
-                  Si abres la aplicación directamente en su pestaña dedicada de Google Chrome o Microsoft Edge:
+                  Para instalar <strong className="text-white">INFODIA Analytics</strong> como aplicación de escritorio en Windows o Mac:
                 </p>
                 <ol className="space-y-2 list-decimal list-inside">
-                  <li>Haz clic en el icono de <strong className="text-white">Instalar aplicación</strong> en el extremo derecho de la barra de direcciones.</li>
-                  <li>O abre el menú del navegador (<strong className="text-white">⋮</strong>) y elige <strong className="text-white">Guardar y compartir → Instalar INFODIA Analytics</strong>.</li>
+                  <li>
+                    En <strong className="text-white">Google Chrome</strong>: haz clic en el icono de <strong className="text-white">Instalar</strong> en el extremo derecho de la barra de direcciones o ve a <strong className="text-white">⋮ → Enviar y compartir → Instalar INFODIA Analytics</strong>.
+                  </li>
+                  <li>
+                    En <strong className="text-white">Microsoft Edge</strong>: abre <strong className="text-white">⋯ → Aplicaciones → Instalar este sitio como una aplicación</strong>.
+                  </li>
                 </ol>
               </div>
             )}
@@ -72,9 +110,9 @@ export const PWAInstallButton: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowGuide(false)}
-              className="mt-5 w-full rounded-lg bg-slate-600 border border-slate-500/60 py-2 text-xs font-medium text-white hover:bg-slate-500 transition-colors cursor-pointer"
+              className="mt-4 w-full rounded-lg bg-[#112B4E] border border-[#1E3A5F] py-2 text-xs font-medium text-slate-200 hover:bg-[#173866] transition-colors cursor-pointer"
             >
-              Entendido
+              Cerrar
             </button>
           </div>
         </div>

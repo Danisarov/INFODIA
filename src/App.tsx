@@ -277,7 +277,7 @@ export default function App() {
       <header className="no-print bg-[#0C213D] border-b border-[#1E3A5F] px-4 sm:px-6 lg:px-8 py-3.5">
         <div className="w-full flex items-center justify-between gap-6">
           <a
-            href="/"
+            href="./"
             className="text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 font-display"
           >
             INFODIA Analytics

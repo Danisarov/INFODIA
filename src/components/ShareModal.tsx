@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Code2, Copy, Download, Globe, Printer, Share2, X } from 'lucide-react';
+import { AlertTriangle, Check, Code2, Copy, Download, Globe, Printer, Share2, X } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { InfodiaReportDoc, WorkspaceInfo } from '../types/infodia';
 import { ensureWorkspaceInvite, setWorkspacePublicSitesAccess } from '../lib/firebase';
@@ -12,6 +12,20 @@ interface ShareModalProps {
   user: User | null;
   filteredReports: InfodiaReportDoc[];
   onPublicAccessChanged?: (workspaceId: string, enabled: boolean) => void;
+}
+
+const CUSTOM_SITE_URL_KEY = 'infodia_public_site_url';
+
+function normalizeBaseAppUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  try {
+    const url = new URL(trimmed);
+    const cleanPath = url.pathname.replace(/\/index\.html$/i, '').replace(/\/+$/, '');
+    return `${url.origin}${cleanPath}`;
+  } catch {
+    return trimmed.replace(/\/+$/, '');
+  }
 }
 
 export const ShareModal: React.FC<ShareModalProps> = ({
@@ -31,21 +45,51 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const [togglingPublic, setTogglingPublic] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const publishedOrigin = useMemo(() => {
-    const origin = window.location.origin;
-    if (origin.includes('ais-dev-')) {
-      return origin.replace('ais-dev-', 'ais-pre-');
-    }
-    return origin;
+  const isAiStudioHost = useMemo(() => {
+    const host = window.location.hostname;
+    return host.endsWith('.run.app') && (host.includes('ais-dev-') || host.includes('ais-pre-'));
   }, []);
+
+  const currentAppBase = useMemo(() => {
+    const cleanPath = window.location.pathname.replace(/\/index\.html$/i, '').replace(/\/+$/, '');
+    return `${window.location.origin}${cleanPath}`;
+  }, []);
+
+  const [customSiteBase, setCustomSiteBase] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem(CUSTOM_SITE_URL_KEY) || '';
+      if (saved) return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return '';
+  });
 
   if (!open) return null;
 
   const isOwner = Boolean(user && workspace.role === 'owner' && workspace.ownerId === user.uid);
   const isPublic = Boolean(workspace.publicRead);
 
-  const sitesTargetUrl = `${publishedOrigin}/?ws=${encodeURIComponent(workspace.workspaceId)}`;
+  const effectiveBase = isAiStudioHost
+    ? normalizeBaseAppUrl(customSiteBase) || currentAppBase.replace('ais-dev-', 'ais-pre-')
+    : normalizeBaseAppUrl(customSiteBase) || currentAppBase;
+
+  const hasValidPublicHost = !effectiveBase.includes('ais-dev-') && !effectiveBase.includes('ais-pre-');
+  const sitesTargetUrl = `${effectiveBase}/?ws=${encodeURIComponent(workspace.workspaceId)}`;
   const iframeCode = `<iframe src="${sitesTargetUrl}" width="100%" height="900" style="border:0;border-radius:8px;" allow="clipboard-write"></iframe>`;
+
+  const handleCustomBaseChange = (val: string) => {
+    setCustomSiteBase(val);
+    try {
+      if (val.trim()) {
+        localStorage.setItem(CUSTOM_SITE_URL_KEY, val.trim());
+      } else {
+        localStorage.removeItem(CUSTOM_SITE_URL_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const handleTogglePublic = async () => {
     if (!user || !isOwner) return;
@@ -68,7 +112,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     setErrorMsg(null);
     try {
       const code = await ensureWorkspaceInvite(workspace, user, role);
-      const url = `${publishedOrigin}/?ws=${encodeURIComponent(workspace.workspaceId)}&code=${encodeURIComponent(code)}`;
+      const url = `${effectiveBase}/?ws=${encodeURIComponent(workspace.workspaceId)}&code=${encodeURIComponent(code)}`;
       setShareUrl(url);
       await navigator.clipboard.writeText(url);
       setCopied(true);
@@ -137,6 +181,21 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               Activa el acceso abierto de solo lectura para que cualquier persona con acceso a tu página de <strong className="text-slate-200">Google Sites</strong> pueda ver el dashboard, gráficos y tablas sin iniciar sesión. Solo tú o editores autorizados pueden subir o eliminar archivos.
             </p>
 
+            {!hasValidPublicHost && (
+              <div className="mt-3 p-3 rounded-lg bg-[#091A31] border border-amber-600/50 text-xs text-slate-200 space-y-1.5 leading-relaxed">
+                <div className="flex items-center gap-1.5 font-semibold text-amber-300">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  Por qué este enlace temporal se ve en blanco en Google Sites
+                </div>
+                <p className="text-slate-300">
+                  Los enlaces temporales de vista previa (<code className="text-slate-100">ais-pre-</code>) exigen autenticación de Google que bloquea los marcos en Google Sites.
+                </p>
+                <p className="text-slate-300">
+                  <strong className="text-white">Solución gratuita (GitHub Pages):</strong> cambia la visibilidad de tu repositorio en GitHub a <strong className="text-white">Público (Public)</strong> (GitHub Pages es gratis en repos públicos; solo cobra suscripción en repos privados), activa <strong className="text-white">Settings → Pages → Source: GitHub Actions</strong> y pega aquí tu URL pública (ej. <code className="text-slate-100">https://usuario.github.io/mi-repo</code>).
+                </p>
+              </div>
+            )}
+
             {isOwner && (
               <div className="mt-3">
                 <button
@@ -159,7 +218,20 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               </div>
             )}
 
-            <div className="mt-3 p-2.5 bg-[#071426] border border-[#1E3A5F] rounded-lg text-[11px] font-mono text-slate-300 break-all">
+            <div className="mt-3 space-y-1.5">
+              <label className="block text-[11px] font-medium text-slate-300">
+                URL pública donde alojaste la app (GitHub Pages / Firebase Hosting)
+              </label>
+              <input
+                type="url"
+                value={customSiteBase}
+                onChange={(e) => handleCustomBaseChange(e.target.value)}
+                placeholder={isAiStudioHost ? 'https://tu-usuario.github.io/tu-repositorio' : currentAppBase}
+                className="w-full px-3 py-2 text-xs font-mono bg-[#071426] border border-[#1E3A5F] rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-slate-400"
+              />
+            </div>
+
+            <div className="mt-2.5 p-2.5 bg-[#071426] border border-[#1E3A5F] rounded-lg text-[11px] font-mono text-slate-300 break-all">
               {sitesTargetUrl}
             </div>
 
