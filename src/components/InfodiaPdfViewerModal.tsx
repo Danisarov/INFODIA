@@ -5,8 +5,10 @@ import {
   FileSpreadsheet,
   FileText,
   Loader2,
+  MousePointer2,
   Printer,
   RefreshCw,
+  RotateCcw,
   X,
   ZoomIn,
   ZoomOut,
@@ -28,6 +30,10 @@ interface InfodiaPdfViewerModalProps {
   onOpenInDashboard?: (reportId: string) => void;
 }
 
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 3.0;
+const DEFAULT_ZOOM = 1.15;
+
 export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
   open,
   workspaceId,
@@ -40,10 +46,31 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [originalFile, setOriginalFile] = useState<InfodiaReportFileDoc | null>(null);
   const [viewMode, setViewMode] = useState<'auto' | 'generated'>('auto');
-  const [zoom, setZoom] = useState(1.2);
+  const [zoom, setZoom] = useState(DEFAULT_ZOOM);
+  const [wheelMode, setWheelMode] = useState<'zoom' | 'scroll'>('zoom');
   const [pageCount, setPageCount] = useState(0);
+  const [isPanning, setIsPanning] = useState(false);
 
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const canvasContainerRef = useRef<HTMLDivElement | null>(null);
+  const zoomRef = useRef(DEFAULT_ZOOM);
+  const panStateRef = useRef<{
+    active: boolean;
+    startX: number;
+    startY: number;
+    scrollLeft: number;
+    scrollTop: number;
+  }>({
+    active: false,
+    startX: 0,
+    startY: 0,
+    scrollLeft: 0,
+    scrollTop: 0,
+  });
+
+  useEffect(() => {
+    zoomRef.current = zoom;
+  }, [zoom]);
 
   // Load original stored file if present
   useEffect(() => {
@@ -58,6 +85,8 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
     setLoading(true);
     setErrorMsg(null);
     setViewMode('auto');
+    setZoom(DEFAULT_ZOOM);
+    zoomRef.current = DEFAULT_ZOOM;
 
     loadInfodiaReportFile(workspaceId, report.reportId)
       .then((fileDoc) => {
@@ -102,7 +131,24 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
     };
   }, [report, originalFile, viewMode]);
 
-  // Render PDF pages to canvases using pdfjs-dist (works inside Google Sites iframes and PWA)
+  // Apply zoom smoothly to already-rendered page wrappers without re-parsing PDF
+  const applyZoomToPages = (targetZoom: number) => {
+    const container = canvasContainerRef.current;
+    if (!container) return;
+    const wrappers = container.querySelectorAll<HTMLDivElement>('[data-base-width]');
+    wrappers.forEach((wrapper) => {
+      const baseWidth = Number(wrapper.dataset.baseWidth || '0');
+      if (baseWidth > 0) {
+        wrapper.style.width = `${Math.round(baseWidth * targetZoom)}px`;
+      }
+    });
+  };
+
+  useEffect(() => {
+    applyZoomToPages(zoom);
+  }, [zoom]);
+
+  // Render PDF pages once per document at crisp high-DPI resolution
   useEffect(() => {
     if (!open || loading || !activePdfPayload || !canvasContainerRef.current) return;
 
@@ -128,26 +174,30 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
 
         setPageCount(pdfDoc.numPages);
 
+        // Render at high resolution so zooming up to 300% remains razor-sharp with zero flicker
+        const renderScale = Math.min(3.0, Math.max(2.2, (window.devicePixelRatio || 1) * 1.65));
+
         for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
           if (cancelled) return;
           const page = await pdfDoc.getPage(pageNum);
-          const viewport = page.getViewport({ scale: zoom * (window.devicePixelRatio > 1 ? 1.35 : 1.15) });
+          const baseViewport = page.getViewport({ scale: 1 });
+          const hiResViewport = page.getViewport({ scale: renderScale });
 
           const wrapper = document.createElement('div');
-          wrapper.className = 'bg-white rounded-lg shadow-xl overflow-hidden border border-slate-700 mx-auto';
-          wrapper.style.width = `${Math.round(viewport.width / (window.devicePixelRatio > 1 ? 1.35 : 1.15))}px`;
-          wrapper.style.maxWidth = '100%';
+          wrapper.className = 'bg-white rounded-lg shadow-xl overflow-hidden border border-slate-700 shrink-0';
+          wrapper.dataset.baseWidth = String(baseViewport.width);
+          wrapper.style.width = `${Math.round(baseViewport.width * zoomRef.current)}px`;
 
           const canvas = document.createElement('canvas');
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
+          canvas.width = hiResViewport.width;
+          canvas.height = hiResViewport.height;
           canvas.style.width = '100%';
           canvas.style.height = 'auto';
           canvas.style.display = 'block';
 
           const ctx = canvas.getContext('2d');
           if (ctx) {
-            await page.render({ canvasContext: ctx, viewport, canvas }).promise;
+            await page.render({ canvasContext: ctx, viewport: hiResViewport, canvas }).promise;
           }
 
           if (!cancelled) {
@@ -173,7 +223,47 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [open, loading, activePdfPayload, zoom]);
+  }, [open, loading, activePdfPayload]);
+
+  // Mouse wheel zoom centered around cursor
+  useEffect(() => {
+    const scrollEl = scrollContainerRef.current;
+    if (!open || !scrollEl || wheelMode !== 'zoom') return;
+
+    const handleWheel = (e: WheelEvent) => {
+      if (e.deltaY === 0) return;
+      e.preventDefault();
+
+      const oldZoom = zoomRef.current;
+      const step = Math.abs(e.deltaY) < 40 ? 0.08 : 0.14;
+      const delta = e.deltaY < 0 ? step : -step;
+      const nextZoom = Math.min(
+        MAX_ZOOM,
+        Math.max(MIN_ZOOM, Number((oldZoom + delta).toFixed(2)))
+      );
+
+      if (nextZoom === oldZoom) return;
+
+      const rect = scrollEl.getBoundingClientRect();
+      const pointerX = e.clientX - rect.left;
+      const pointerY = e.clientY - rect.top;
+      const contentX = pointerX + scrollEl.scrollLeft;
+      const contentY = pointerY + scrollEl.scrollTop;
+      const ratio = nextZoom / oldZoom;
+
+      zoomRef.current = nextZoom;
+      applyZoomToPages(nextZoom);
+      setZoom(nextZoom);
+
+      scrollEl.scrollLeft = Math.max(0, contentX * ratio - pointerX);
+      scrollEl.scrollTop = Math.max(0, contentY * ratio - pointerY);
+    };
+
+    scrollEl.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      scrollEl.removeEventListener('wheel', handleWheel);
+    };
+  }, [open, wheelMode]);
 
   if (!open || !report) return null;
 
@@ -189,6 +279,33 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
     if (!originalFile) return;
     const bytes = base64ToUint8Array(originalFile.base64Data);
     downloadBinaryFile(bytes, originalFile.fileName, originalFile.mimeType);
+  };
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || !scrollContainerRef.current) return;
+    panStateRef.current = {
+      active: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      scrollLeft: scrollContainerRef.current.scrollLeft,
+      scrollTop: scrollContainerRef.current.scrollTop,
+    };
+    setIsPanning(true);
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!panStateRef.current.active || !scrollContainerRef.current) return;
+    const dx = e.clientX - panStateRef.current.startX;
+    const dy = e.clientY - panStateRef.current.startY;
+    scrollContainerRef.current.scrollLeft = panStateRef.current.scrollLeft - dx;
+    scrollContainerRef.current.scrollTop = panStateRef.current.scrollTop - dy;
+  };
+
+  const stopPanning = () => {
+    if (panStateRef.current.active) {
+      panStateRef.current.active = false;
+      setIsPanning(false);
+    }
   };
 
   return (
@@ -209,7 +326,10 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
               </span>
             </div>
             <p className="text-[11px] text-slate-400 truncate mt-0.5">
-              {report.sourceFileName} · {pageCount > 0 ? `${pageCount} páginas` : 'Cargando páginas...'}
+              {report.sourceFileName} · {pageCount > 0 ? `${pageCount} páginas` : 'Cargando páginas...'} ·{' '}
+              {wheelMode === 'zoom'
+                ? 'Rueda del mouse para zoom · Arrastra para mover'
+                : 'Rueda del mouse para desplazar · Arrastra para mover'}
             </p>
           </div>
 
@@ -228,7 +348,7 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.max(0.7, Number((z - 0.15).toFixed(2))))}
+              onClick={() => setZoom((z) => Math.max(MIN_ZOOM, Number((z - 0.15).toFixed(2))))}
               className="p-1.5 rounded-lg bg-[#112B4E] border border-[#1E3A5F] text-slate-200 hover:bg-[#173866] cursor-pointer"
               title="Reducir zoom"
             >
@@ -239,11 +359,35 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
             </span>
             <button
               type="button"
-              onClick={() => setZoom((z) => Math.min(2.0, Number((z + 0.15).toFixed(2))))}
+              onClick={() => setZoom((z) => Math.min(MAX_ZOOM, Number((z + 0.15).toFixed(2))))}
               className="p-1.5 rounded-lg bg-[#112B4E] border border-[#1E3A5F] text-slate-200 hover:bg-[#173866] cursor-pointer"
               title="Aumentar zoom"
             >
               <ZoomIn className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setZoom(DEFAULT_ZOOM)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#112B4E] border border-[#1E3A5F] text-slate-200 hover:bg-[#173866] cursor-pointer"
+              title="Restablecer zoom"
+            >
+              <RotateCcw className="w-3 h-3" />
+              Ajustar
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setWheelMode((m) => (m === 'zoom' ? 'scroll' : 'zoom'))}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border cursor-pointer transition-colors ${
+                wheelMode === 'zoom'
+                  ? 'bg-sky-900/50 border-sky-500/50 text-sky-100'
+                  : 'bg-[#112B4E] border-[#1E3A5F] text-slate-200 hover:bg-[#173866]'
+              }`}
+              title="Alternar función de la rueda del mouse entre Zoom y Desplazar"
+            >
+              <MousePointer2 className="w-3 h-3" />
+              {wheelMode === 'zoom' ? 'Rueda: Zoom' : 'Rueda: Desplazar'}
             </button>
 
             {hasOriginalPdf && (
@@ -314,8 +458,17 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
           </div>
         </div>
 
-        {/* Scrollable PDF Canvas Pages */}
-        <div className="flex-1 overflow-y-auto bg-[#071426] p-4 sm:p-6">
+        {/* Scrollable & Zoomable PDF Canvas Pages */}
+        <div
+          ref={scrollContainerRef}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={stopPanning}
+          onMouseLeave={stopPanning}
+          className={`flex-1 overflow-auto bg-[#071426] p-4 sm:p-6 select-none ${
+            isPanning ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
+        >
           {(loading || rendering) && (
             <div className="flex items-center justify-center gap-2 py-8 text-xs text-slate-300">
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -329,7 +482,10 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
             </div>
           )}
 
-          <div ref={canvasContainerRef} className="space-y-5" />
+          <div
+            ref={canvasContainerRef}
+            className="w-fit min-w-full flex flex-col items-center gap-5"
+          />
         </div>
       </div>
     </div>
