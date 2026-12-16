@@ -50,3 +50,17 @@ export function getPamChartPalette(pamName: string | undefined | null): {
   }
   return { frontColor: '#94A3B8', topColor: '#CBD5E1', sideColor: '#475569' };
 }
+
+export function getPamPdfFillRgb(vesselName: string | undefined | null): [number, number, number] {
+  const normalized = (vesselName || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .trim();
+
+  if (normalized.includes('VICHUQUEN')) return [182, 215, 168];
+  if (normalized.includes('QUERELEMA')) return [251, 224, 152];
+  if (normalized.includes('DON MANUEL')) return [164, 194, 244];
+  if (normalized.includes('PANILONCO')) return [234, 153, 153];
+  return [228, 228, 231];
+}

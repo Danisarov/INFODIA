@@ -32,12 +32,12 @@ export const RotatingBackground: React.FC<RotatingBackgroundProps> = ({
 
   const overlayClass =
     variant === 'hero'
-      ? 'bg-gradient-to-b from-[#071426]/65 via-[#071426]/50 to-[#071426]/80'
-      : 'bg-[#071426]/85';
+      ? 'bg-gradient-to-b from-black/65 via-zinc-950/50 to-black/80'
+      : 'bg-black/75';
 
   return (
     <div
-      className="no-print fixed inset-0 z-0 overflow-hidden bg-[#071426] pointer-events-none select-none"
+      className="no-print fixed inset-0 z-0 overflow-hidden bg-[#09090B] pointer-events-none select-none"
       aria-hidden="true"
     >
       {ROTATING_IMAGES.map((src, idx) => {

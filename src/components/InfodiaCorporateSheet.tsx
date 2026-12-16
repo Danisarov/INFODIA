@@ -35,6 +35,7 @@ import {
   normalizeFleetText,
   preloadAllBrandLogos,
 } from '../utils/pesqueraLogos';
+import { getPamBadgeClasses } from '../utils/pamColors';
 import { FleetCoastMapPanel } from './FleetCoastMapPanel';
 
 interface InfodiaCorporateSheetProps {
@@ -169,10 +170,10 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
 
   const destinationChartData = useMemo(() => {
     return [
-      { destino: 'Isla Quihua', ton: Number(destinationTotals.islaQuihua.toFixed(1)), color: '#E4E4E7' },
-      { destino: 'Congelado', ton: Number(destinationTotals.congelado.toFixed(1)), color: '#A1A1AA' },
-      { destino: 'Food Corp', ton: Number(destinationTotals.foodCorp.toFixed(1)), color: '#71717A' },
-      { destino: 'Landes', ton: Number(destinationTotals.landes.toFixed(1)), color: '#52525B' },
+      { destino: 'Isla Quihua', ton: Number(destinationTotals.islaQuihua.toFixed(1)), color: '#0EA5E9' },
+      { destino: 'Congelado', ton: Number(destinationTotals.congelado.toFixed(1)), color: '#14B8A6' },
+      { destino: 'Food Corp', ton: Number(destinationTotals.foodCorp.toFixed(1)), color: '#F59E0B' },
+      { destino: 'Landes', ton: Number(destinationTotals.landes.toFixed(1)), color: '#818CF8' },
     ];
   }, [destinationTotals]);
 
@@ -185,35 +186,35 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
         name: 'JR INDUS.',
         ton: Number(capturasAnuales.jurel.toFixed(1)),
         pct: Math.round((capturasAnuales.jurel / indDenom) * 100),
-        color: '#F4F4F5',
+        color: '#0EA5E9',
         pctLabel: `${Math.round((capturasAnuales.jurel / indDenom) * 100)}%`,
       },
       {
         name: 'CB',
         ton: Number(capturasAnuales.caballa.toFixed(1)),
         pct: Math.round((capturasAnuales.caballa / indDenom) * 100),
-        color: '#D4D4D8',
+        color: '#14B8A6',
         pctLabel: `${Math.round((capturasAnuales.caballa / indDenom) * 100)}%`,
       },
       {
         name: 'CONG.',
         ton: Number(summary.congeladoAnual.toFixed(1)),
         pct: Math.round((summary.congeladoAnual / indDenom) * 100),
-        color: '#A1A1AA',
+        color: '#6366F1',
         pctLabel: `${Math.round((summary.congeladoAnual / indDenom) * 100)}%`,
       },
       {
         name: 'JR ART.',
         ton: Number(capturasAnuales.artesanalJurel.toFixed(1)),
         pct: Math.round((capturasAnuales.artesanalJurel / artDenom) * 100),
-        color: '#82828B',
+        color: '#38BDF8',
         pctLabel: `${Math.round((capturasAnuales.artesanalJurel / artDenom) * 100)}%`,
       },
       {
         name: 'A/S ART.',
         ton: Number(capturasAnuales.artesanalAS.toFixed(1)),
         pct: Math.round((capturasAnuales.artesanalAS / artDenom) * 100),
-        color: '#63636B',
+        color: '#F59E0B',
         pctLabel: `${Math.round((capturasAnuales.artesanalAS / artDenom) * 100)}%`,
       },
       {
@@ -222,7 +223,7 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
         pct: Math.round(
           ((capturasAnuales.artesanalFA + capturasAnuales.artesanalMote) / artDenom) * 100
         ),
-        color: '#46464D',
+        color: '#10B981',
         pctLabel: `${Math.round(
           ((capturasAnuales.artesanalFA + capturasAnuales.artesanalMote) / artDenom) * 100
         )}%`,
@@ -232,9 +233,9 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
 
   const monthlySpeciesBars = useMemo(() => {
     const items = [
-      { label: 'Jurel Ind.', val: capturasMes.industrialJurel, color: '#E4E4E7' },
-      { label: 'A/S Art.', val: capturasMes.artesanalAnchoaSComun, color: '#A1A1AA' },
-      { label: 'F/A Art.', val: capturasMes.artesanalFaunaAcompanante, color: '#71717A' },
+      { label: 'Jurel Ind.', val: capturasMes.industrialJurel, color: '#0EA5E9' },
+      { label: 'A/S Art.', val: capturasMes.artesanalAnchoaSComun, color: '#F59E0B' },
+      { label: 'F/A Art.', val: capturasMes.artesanalFaunaAcompanante, color: '#10B981' },
       {
         label: 'Otros',
         val:
@@ -243,7 +244,7 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
           capturasMes.artesanalJurel +
           capturasMes.artesanalJibia +
           capturasMes.artesanalMote,
-        color: '#52525B',
+        color: '#818CF8',
       },
     ];
     const maxVal = Math.max(1, ...items.map((i) => i.val));
@@ -260,10 +261,10 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
 
   const portTotalsChartData = useMemo(
     () => [
-      { puerto: 'Lota', Ano: Number(artesanalesTotales.anoLota.toFixed(1)) },
-      { puerto: 'S. Vicente', Ano: Number(artesanalesTotales.anoSVicente.toFixed(1)) },
-      { puerto: 'TTP', Ano: Number(artesanalesTotales.anoTtp.toFixed(1)) },
-      { puerto: 'Jibia', Ano: Number(artesanalesTotales.anoJibia.toFixed(1)) },
+      { puerto: 'Lota', Ano: Number(artesanalesTotales.anoLota.toFixed(1)), color: '#0EA5E9' },
+      { puerto: 'S. Vicente', Ano: Number(artesanalesTotales.anoSVicente.toFixed(1)), color: '#14B8A6' },
+      { puerto: 'TTP', Ano: Number(artesanalesTotales.anoTtp.toFixed(1)), color: '#F59E0B' },
+      { puerto: 'Jibia', Ano: Number(artesanalesTotales.anoJibia.toFixed(1)), color: '#818CF8' },
     ],
     [artesanalesTotales]
   );
@@ -339,67 +340,67 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
       aria-label="Hoja Ejecutiva Minimalista INFODIA ALIMAR"
       className="bg-[#121316] border border-zinc-800 rounded-2xl overflow-hidden shadow-2xl"
     >
-      {/* Minimalist Corporate Header (No cyan accent line) */}
-      <div className="bg-[#18191D] border-b border-zinc-800 px-5 py-4 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="bg-white rounded-xl px-3 py-1.5 shadow-sm border border-zinc-300 shrink-0">
+      {/* Technological Corporate Header: smooth pure-white gradient fading toward dark charcoal */}
+      <div className="bg-[#141519] border-b border-zinc-800 flex flex-wrap items-stretch justify-between gap-4 overflow-hidden">
+        <div className="flex items-stretch min-w-0">
+          <div className="flex items-center bg-gradient-to-r from-white via-[#ECEEF2] via-45% to-[#141519] pl-5 sm:pl-7 pr-14 sm:pr-20 py-3.5 shrink-0">
             <img
               src={ALIMAR_LOGO_SRC}
               alt="ALIMAR S.A."
-              className="h-10 w-auto object-contain"
+              className="h-10 sm:h-11 w-auto object-contain select-none"
             />
           </div>
-          <div>
+          <div className="py-3.5 pr-4 flex flex-col justify-center min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
-              <span>Resumen Operativo Diario · INFODIA</span>
-              <span className="text-zinc-600">•</span>
-              <span className="text-zinc-300 font-mono">{activeReport.reportDate}</span>
+              <span>Resumen Operativo Diario</span>
+              <span className="text-zinc-600">·</span>
+              <span className="text-zinc-200 font-mono">INFODIA {activeReport.reportDate}</span>
               {activeReport.prevDate && (
                 <>
-                  <span className="text-zinc-600">•</span>
-                  <span className="text-zinc-500">Previo: {activeReport.prevDate}</span>
+                  <span className="text-zinc-600">·</span>
+                  <span className="text-zinc-500 font-mono">Previo {activeReport.prevDate}</span>
                 </>
               )}
             </div>
-            <h1 className="text-lg sm:text-xl font-bold text-white tracking-tight mt-0.5">
+            <h1 className="text-lg sm:text-xl font-bold text-white tracking-tight mt-0.5 truncate">
               {activeReport.companyName} — {formatDateEs(activeReport.reportDate)}
             </h1>
           </div>
         </div>
 
-        {/* Minimalist KPI & Folio Strip */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2 text-right">
+        {/* Minimalist Architectural KPI & Folio Strip */}
+        <div className="px-5 py-3 flex flex-wrap items-center gap-4 sm:gap-5">
+          <div className="text-right">
             <span className="block text-[10px] uppercase tracking-wider text-zinc-400">
               Documento
             </span>
-            <span className="font-mono text-sm font-bold text-zinc-100">
+            <span className="font-mono text-sm font-bold text-zinc-100 tabular-nums">
               {folioLabel}
             </span>
           </div>
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2 text-right">
+          <div className="border-l border-zinc-800 pl-4 text-right">
             <span className="block text-[10px] uppercase tracking-wider text-zinc-400">
               Total Mes
             </span>
-            <span className="font-oswald text-lg font-semibold text-white">
+            <span className="font-oswald text-lg font-semibold text-white tabular-nums">
               {formatTon(summary.totalGeneralMes, 1)}{' '}
               <span className="text-[11px] font-sans font-normal text-zinc-400">t</span>
             </span>
           </div>
-          <div className="bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-2 text-right">
+          <div className="border-l border-zinc-800 pl-4 text-right">
             <span className="block text-[10px] uppercase tracking-wider text-zinc-400">
               Total Anual {activeReport.year}
             </span>
-            <span className="font-oswald text-lg font-semibold text-white">
+            <span className="font-oswald text-lg font-semibold text-white tabular-nums">
               {formatTon(summary.totalGeneralAnual, 1)}{' '}
               <span className="text-[11px] font-sans font-normal text-zinc-400">t</span>
             </span>
           </div>
-          <div className="bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2 text-right">
+          <div className="border-l border-zinc-800 pl-4 text-right">
             <span className="block text-[10px] uppercase tracking-wider text-zinc-400">
               Avance Cuota Ind.
             </span>
-            <span className="font-oswald text-lg font-semibold text-zinc-100">
+            <span className="font-oswald text-lg font-semibold text-sky-400 tabular-nums">
               {formatPct(avancePct, 0)}
             </span>
           </div>
@@ -407,8 +408,8 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
             type="button"
             onClick={handlePrintSheetPdf}
             disabled={printingSheet}
-            title="Imprimir INFODIA horizontal sin bordes (máx. 3 páginas)"
-            className="no-print inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-zinc-800 border border-zinc-600 text-xs font-medium text-zinc-100 hover:bg-zinc-700 disabled:opacity-50 transition-colors cursor-pointer"
+            title="Imprimir INFODIA horizontal sin bordes (2 páginas)"
+            className="no-print inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-100 hover:bg-zinc-700 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             {printingSheet ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-300" />
@@ -466,7 +467,9 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
                   return (
                     <tr key={`${v.pam}_${idx}`} className="hover:bg-zinc-800/40 transition-colors">
                       <td className="py-2 px-2.5 whitespace-nowrap">
-                        <span className="inline-flex items-center justify-center min-w-[98px] px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wide bg-zinc-800 text-zinc-100 border border-zinc-700">
+                        <span
+                          className={`inline-flex items-center justify-center min-w-[98px] px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wide ${getPamBadgeClasses(v.pam)}`}
+                        >
                           {v.pam}
                         </span>
                       </td>
@@ -881,7 +884,7 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
                         cy="40"
                         r={gaugeRadius}
                         fill="none"
-                        stroke="#E4E4E7"
+                        stroke="#0EA5E9"
                         strokeWidth="7"
                         strokeLinecap="round"
                         strokeDasharray={gaugeCircumference}
@@ -907,7 +910,7 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
                             ? (capturasAnuales.jurel / cuotas.totalJurelCuota) * 100
                             : avancePct
                         }
-                        fill="#E4E4E7"
+                        fill="#0EA5E9"
                       />
                     </div>
                     <div>
@@ -921,7 +924,7 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
                             ? (capturasAnuales.artesanalAS / cuotas.totalArtesanalSA) * 100
                             : 0
                         }
-                        fill="#A1A1AA"
+                        fill="#14B8A6"
                       />
                     </div>
                   </div>
@@ -1020,7 +1023,11 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
                         formatter={(v: unknown) => [`${formatTon(Number(v), 1)} t`, 'Año']}
                         contentStyle={{ backgroundColor: '#18181B', borderColor: '#3F3F46', borderRadius: '8px', fontSize: '11px', color: '#fff' }}
                       />
-                      <Bar dataKey="Ano" fill="#D4D4D8" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="Ano" radius={[4, 4, 0, 0]}>
+                        {portTotalsChartData.map((entry) => (
+                          <Cell key={entry.puerto} fill={entry.color} />
+                        ))}
+                      </Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -1065,7 +1072,9 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
                         descargasPam.map((d, idx) => (
                           <tr key={`${d.barco}_${d.fecha}_${idx}`} className="hover:bg-zinc-800/40">
                             <td className="py-1.5 px-2 whitespace-nowrap">
-                              <span className="inline-flex items-center justify-center min-w-[90px] px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-zinc-800 text-zinc-100 border border-zinc-700">
+                              <span
+                                className={`inline-flex items-center justify-center min-w-[90px] px-2 py-0.5 rounded text-[10px] font-bold uppercase ${getPamBadgeClasses(d.barco)}`}
+                              >
                                 {d.barco}
                               </span>
                             </td>
@@ -1211,8 +1220,8 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
                           contentStyle={{ backgroundColor: '#18181B', borderColor: '#3F3F46', borderRadius: '8px', fontSize: '11px', color: '#fff' }}
                         />
                         <Legend wrapperStyle={{ fontSize: '10px', color: '#D4D4D8' }} />
-                        <Area type="monotone" dataKey="Industrial" stroke="#F4F4F5" fill="#F4F4F5" fillOpacity={0.18} strokeWidth={2} />
-                        <Area type="monotone" dataKey="Artesanal" stroke="#71717A" fill="#71717A" fillOpacity={0.2} strokeWidth={2} />
+                        <Area type="monotone" dataKey="Industrial" stroke="#0EA5E9" fill="#0EA5E9" fillOpacity={0.22} strokeWidth={2} />
+                        <Area type="monotone" dataKey="Artesanal" stroke="#14B8A6" fill="#14B8A6" fillOpacity={0.2} strokeWidth={2} />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
@@ -1270,72 +1279,111 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
             </div>
           </div>
 
-          <div className="p-3 space-y-2.5 overflow-y-auto xl:max-h-[1240px] flex-1">
+          <div className="overflow-y-auto xl:max-h-[1240px] flex-1">
             {groupedPesqueras.length === 0 ? (
               <div className="py-8 text-center text-xs text-zinc-500">
                 Sin embarcaciones de terceros que coincidan con el filtro.
               </div>
             ) : (
-              groupedPesqueras.map((group) => (
-                <div
-                  key={group.key}
-                  className="bg-[#16171B] border border-zinc-800 rounded-xl overflow-hidden"
-                >
-                  <div className="flex items-stretch">
-                    {/* Left Logo Block matching updated company logos */}
-                    <div className="w-24 shrink-0 bg-[#1B1D22] border-r border-zinc-800 p-2 flex flex-col items-center justify-center gap-1">
-                      {group.logoSrc ? (
-                        <div className="w-20 h-12 bg-white rounded-md p-1 flex items-center justify-center shadow-sm overflow-hidden">
-                          <img
-                            src={group.logoSrc}
-                            alt={group.label}
-                            className="max-h-full max-w-full object-contain"
-                          />
-                        </div>
-                      ) : (
-                        <span className="text-[10px] font-bold text-zinc-200 text-center uppercase leading-tight">
-                          {group.label}
-                        </span>
-                      )}
-                      <span className="text-[9px] font-semibold uppercase tracking-wide text-zinc-400 text-center leading-tight">
-                        {group.label}
-                      </span>
-                    </div>
-
-                    {/* Vessel rows */}
-                    <div className="flex-1 divide-y divide-zinc-800 min-w-0 bg-[#15161A]">
-                      {group.vessels.length === 0 ? (
-                        <div className="px-2.5 py-3 text-[11px] text-zinc-500 italic">
-                          Sin reporte en esta fecha
-                        </div>
-                      ) : (
-                        group.vessels.map((v, vIdx) => (
-                          <div
-                            key={`${group.key}_${v.barco}_${vIdx}`}
-                            className="px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px] hover:bg-zinc-800/40"
-                          >
-                            <div className="min-w-0">
-                              <div className="font-semibold text-white truncate">
-                                {v.barco}
+              <table className="w-full border-collapse text-[11px]">
+                <thead className="sticky top-0 z-10 bg-[#23252B] text-zinc-200 border-b border-zinc-700">
+                  <tr>
+                    <th className="py-1.5 px-2 text-center font-semibold w-24 border-r border-zinc-700">
+                      Pesquera
+                    </th>
+                    <th className="py-1.5 px-2.5 text-left font-semibold">
+                      Embarcación / CIT
+                    </th>
+                    <th className="py-1.5 px-2 text-right font-semibold">
+                      Estado
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-[#15161A]">
+                  {groupedPesqueras.map((group) => {
+                    if (group.vessels.length === 0) {
+                      return (
+                        <tr key={group.key} className="border-b border-zinc-800">
+                          <td className="w-24 p-2 align-middle text-center bg-[#181A1F] border-r border-zinc-800">
+                            {group.logoSrc ? (
+                              <div className="mx-auto w-20 h-10 bg-white/95 rounded px-1.5 py-1 flex items-center justify-center overflow-hidden">
+                                <img
+                                  src={group.logoSrc}
+                                  alt={group.label}
+                                  className="max-h-full max-w-full object-contain"
+                                />
                               </div>
-                              {v.citOFecha && (
-                                <div className="text-[10px] text-zinc-400 truncate font-mono">
-                                  {v.citOFecha}
+                            ) : (
+                              <span className="text-[10px] font-bold text-zinc-200 uppercase">
+                                {group.label}
+                              </span>
+                            )}
+                            <span className="block mt-1 text-[9px] font-semibold uppercase tracking-wide text-zinc-400 leading-tight">
+                              {group.label}
+                            </span>
+                          </td>
+                          <td colSpan={2} className="px-2.5 py-3 text-zinc-500 italic">
+                            Sin reporte en esta fecha
+                          </td>
+                        </tr>
+                      );
+                    }
+
+                    return group.vessels.map((v, vIdx) => {
+                      const isLastVessel = vIdx === group.vessels.length - 1;
+                      return (
+                        <tr
+                          key={`${group.key}_${v.barco}_${vIdx}`}
+                          className={`hover:bg-zinc-800/40 ${
+                            isLastVessel ? 'border-b border-zinc-700' : 'border-b border-zinc-800/70'
+                          }`}
+                        >
+                          {vIdx === 0 && (
+                            <td
+                              rowSpan={group.vessels.length}
+                              className="w-24 p-2 align-middle text-center bg-[#181A1F] border-r border-b border-zinc-700"
+                            >
+                              {group.logoSrc ? (
+                                <div className="mx-auto w-20 h-11 bg-white/95 rounded px-1.5 py-1 flex items-center justify-center overflow-hidden">
+                                  <img
+                                    src={group.logoSrc}
+                                    alt={group.label}
+                                    className="max-h-full max-w-full object-contain"
+                                  />
                                 </div>
+                              ) : (
+                                <span className="text-[10px] font-bold text-zinc-200 uppercase">
+                                  {group.label}
+                                </span>
                               )}
+                              <span className="block mt-1 text-[9px] font-semibold uppercase tracking-wide text-zinc-400 leading-tight">
+                                {group.label}
+                              </span>
+                            </td>
+                          )}
+                          <td className="px-2.5 py-1.5 min-w-0">
+                            <div className="font-semibold text-white truncate">
+                              {v.barco}
                             </div>
+                            {v.citOFecha && (
+                              <div className="text-[10px] text-zinc-400 truncate font-mono">
+                                {v.citOFecha}
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-2 py-1.5 text-right whitespace-nowrap">
                             <span
-                              className={`shrink-0 px-1.5 py-0.5 rounded border text-[10px] font-mono font-semibold ${getMinimalistStatusBadgeClass(v.estadoPuerto)}`}
+                              className={`inline-block px-1.5 py-0.5 rounded border text-[10px] font-mono font-semibold ${getMinimalistStatusBadgeClass(v.estadoPuerto)}`}
                             >
                               {v.estadoPuerto || '—'}
                             </span>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))
+                          </td>
+                        </tr>
+                      );
+                    });
+                  })}
+                </tbody>
+              </table>
             )}
           </div>
         </aside>

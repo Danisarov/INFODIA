@@ -262,12 +262,12 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Header + Publication Status Banner */}
-      <div className="bg-[#0C213D]/95 border border-[#1E3A5F] rounded-xl p-5 sm:p-6">
+      <div className="bg-zinc-950/75 backdrop-blur-md border border-zinc-800/80 rounded-xl p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2.5 text-xs">
-              <span className="inline-flex items-center gap-1.5 font-medium text-slate-300">
-                <CalendarClock className="w-3.5 h-3.5 text-slate-300" />
+              <span className="inline-flex items-center gap-1.5 font-medium text-zinc-300">
+                <CalendarClock className="w-3.5 h-3.5 text-zinc-300" />
                 INFODIA · {formatDateEs(targetIso)}
               </span>
               {isPublished ? (
@@ -288,7 +288,7 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
                 ? `INFODIA — ${formatDateEs(targetIso)}`
                 : `INFODIA (${formatDateEs(targetIso)}) — En publicación pendiente`}
             </h1>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-zinc-400">
               {isPublished
                 ? `Archivo cargado: ${targetReport?.sourceFileName} · Gráficos diarios de la fecha y resumen operativo integrado.`
                 : latestAvailableReport
@@ -302,9 +302,9 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
               <button
                 type="button"
                 onClick={() => setPdfOpen(true)}
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-100 bg-[#112B4E] border border-[#1E3A5F] rounded-lg hover:bg-[#173866] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-zinc-100 bg-zinc-900/80 border border-zinc-700/75 rounded-lg hover:bg-zinc-800/85 transition-colors cursor-pointer"
               >
-                <Eye className="w-3.5 h-3.5 text-slate-300" />
+                <Eye className="w-3.5 h-3.5 text-zinc-300" />
                 Ver PDF INFODIA
               </button>
             )}
@@ -312,7 +312,7 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenUpload}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-slate-600 border border-slate-400/70 rounded-lg hover:bg-slate-500 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-zinc-700/85 border border-zinc-500/70 rounded-lg hover:bg-zinc-600 transition-colors cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5" />
                 Subir INFODIA de hoy
@@ -322,9 +322,9 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
               <button
                 type="button"
                 onClick={onSelectToday}
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-100 bg-[#112B4E] border border-[#1E3A5F] rounded-lg hover:bg-[#173866] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-zinc-100 bg-zinc-900/80 border border-zinc-700/75 rounded-lg hover:bg-zinc-800/85 transition-colors cursor-pointer"
               >
-                <CalendarClock className="w-3.5 h-3.5 text-slate-300" />
+                <CalendarClock className="w-3.5 h-3.5 text-zinc-300" />
                 Volver a Hoy ({formatDateEs(todayIso)})
               </button>
             )}
@@ -332,7 +332,7 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
               <button
                 type="button"
                 onClick={() => onSelectReport(latestAvailableReport.reportId)}
-                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-100 bg-[#112B4E] border border-[#1E3A5F] rounded-lg hover:bg-[#173866] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-zinc-100 bg-zinc-900/80 border border-zinc-700/75 rounded-lg hover:bg-zinc-800/85 transition-colors cursor-pointer"
               >
                 Abrir último INFODIA ({formatDateEs(latestAvailableReport.reportDate)})
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -344,50 +344,50 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
 
       {/* Day-Only KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-5">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-5">
+          <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Descarga PAM del Día</span>
-            <Ship className="w-4 h-4 text-slate-300" />
+            <Ship className="w-4 h-4 text-zinc-300" />
           </div>
           <p className="mt-2 text-3xl font-semibold font-oswald text-white">
             {isPublished ? formatTon(dayLandingTotals.capturaTon, 1) : '0,0'}{' '}
-            <span className="text-xs font-sans font-normal text-slate-400">ton</span>
+            <span className="text-xs font-sans font-normal text-zinc-400">ton</span>
           </p>
-          <div className="mt-3 pt-3 border-t border-[#183153] flex items-center justify-between text-xs text-slate-400">
+          <div className="mt-3 pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs text-zinc-400">
             <span>{isPublished ? `${dayLandings.length} descargas en fecha` : 'En publicación pendiente'}</span>
-            <span className="font-mono text-slate-300">
+            <span className="font-mono text-zinc-300">
               {isPublished ? `Anunc. ${formatTon(dayLandingTotals.anunciado, 0)} t` : '—'}
             </span>
           </div>
         </div>
 
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-5">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-5">
+          <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Desembarque Artesanal del Día</span>
-            <Anchor className="w-4 h-4 text-slate-300" />
+            <Anchor className="w-4 h-4 text-zinc-300" />
           </div>
           <p className="mt-2 text-3xl font-semibold font-oswald text-white">
             {isPublished ? formatTon(dayArtesanal?.total ?? 0, 1) : '0,0'}{' '}
-            <span className="text-xs font-sans font-normal text-slate-400">ton</span>
+            <span className="text-xs font-sans font-normal text-zinc-400">ton</span>
           </p>
-          <div className="mt-3 pt-3 border-t border-[#183153] flex items-center justify-between text-xs text-slate-400">
+          <div className="mt-3 pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs text-zinc-400">
             <span>{isPublished ? 'Lota / S.Vic / TTP / Jibia' : 'En publicación pendiente'}</span>
-            <span className="font-mono text-slate-300">
+            <span className="font-mono text-zinc-300">
               {dayArtesanal ? dayArtesanal.fecha : 'Sin registro en fecha'}
             </span>
           </div>
         </div>
 
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-5">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-5">
+          <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Captura Total del Día</span>
-            <BarChart3 className="w-4 h-4 text-slate-300" />
+            <BarChart3 className="w-4 h-4 text-zinc-300" />
           </div>
           <p className="mt-2 text-3xl font-semibold font-oswald text-white">
             {isPublished ? formatTon(dailySegmentSummary.totalDia, 1) : '0,0'}{' '}
-            <span className="text-xs font-sans font-normal text-slate-400">ton</span>
+            <span className="text-xs font-sans font-normal text-zinc-400">ton</span>
           </p>
-          <div className="mt-3 pt-3 border-t border-[#183153] flex items-center justify-between text-xs text-slate-400">
+          <div className="mt-3 pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs text-zinc-400">
             <span>
               {isPublished
                 ? dailySegmentSummary.usesDelta
@@ -395,20 +395,20 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
                   : 'Descargas + artesanal día'
                 : 'En publicación pendiente'}
             </span>
-            <span className="font-mono text-slate-300">{targetIso}</span>
+            <span className="font-mono text-zinc-300">{targetIso}</span>
           </div>
         </div>
 
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-5">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-5">
+          <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Estado Flota PAM del Día</span>
-            <Ship className="w-4 h-4 text-slate-300" />
+            <Ship className="w-4 h-4 text-zinc-300" />
           </div>
           <p className="mt-2 text-3xl font-semibold font-oswald text-white">
             {isPublished ? targetReport?.pamFleet.length ?? 0 : 0}{' '}
-            <span className="text-xs font-sans font-normal text-slate-400">naves reportadas</span>
+            <span className="text-xs font-sans font-normal text-zinc-400">naves reportadas</span>
           </p>
-          <div className="mt-3 pt-3 border-t border-[#183153] flex items-center justify-between text-xs text-slate-400">
+          <div className="mt-3 pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs text-zinc-400">
             <span>Estado de publicación</span>
             <span className={`font-semibold ${isPublished ? 'text-emerald-300' : 'text-amber-300'}`}>
               {isPublished ? 'Publicado' : 'En publicación pendiente'}
@@ -419,15 +419,15 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
 
       {/* Day-Only Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-6">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-slate-300" />
+              <BarChart3 className="w-4 h-4 text-zinc-300" />
               <div>
                 <h2 className="text-base font-semibold text-white">
                   Descargas PAM del Día ({formatDateEs(targetIso)})
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-zinc-400">
                   Comparativo anunciado vs captura real exclusivamente de la fecha seleccionada
                 </p>
               </div>
@@ -435,19 +435,19 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
           </div>
 
           {!isPublished ? (
-            <div className="h-52 flex flex-col items-center justify-center rounded-lg bg-[#091A31] border border-dashed border-[#264975] p-6 text-center">
+            <div className="h-52 flex flex-col items-center justify-center rounded-lg bg-zinc-900/65 border border-dashed border-zinc-700 p-6 text-center">
               <Clock className="w-6 h-6 text-amber-300 mb-2" />
               <p className="text-sm font-medium text-white">En publicación pendiente</p>
-              <p className="text-xs text-slate-400 mt-1 max-w-sm">
+              <p className="text-xs text-zinc-400 mt-1 max-w-sm">
                 Este gráfico se completará automáticamente en cuanto se cargue el INFODIA del {formatDateEs(targetIso)}.
               </p>
             </div>
           ) : dayLandingsBarItems.length === 0 ? (
-            <div className="h-52 flex flex-col items-center justify-center rounded-lg bg-[#091A31] border border-[#1E3A5F] p-6 text-center">
-              <p className="text-sm font-medium text-slate-200">
+            <div className="h-52 flex flex-col items-center justify-center rounded-lg bg-zinc-900/65 border border-zinc-800/80 p-6 text-center">
+              <p className="text-sm font-medium text-zinc-200">
                 Sin descargas PAM registradas el {formatDateEs(targetIso)}
               </p>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-zinc-400 mt-1">
                 El reporte está publicado, sin recaladas de descarga registradas en esta fecha exacta.
               </p>
             </div>
@@ -476,24 +476,24 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
           )}
         </div>
 
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-6">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
           <div className="flex items-center gap-2 mb-4">
-            <PieChart className="w-4 h-4 text-slate-300" />
+            <PieChart className="w-4 h-4 text-zinc-300" />
             <div>
               <h2 className="text-base font-semibold text-white">
                 Destino de Descargas del Día ({formatDateEs(targetIso)})
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-zinc-400">
                 Distribución porcentual de planta y congelado solo para esta fecha
               </p>
             </div>
           </div>
 
           {!isPublished ? (
-            <div className="h-52 flex flex-col items-center justify-center rounded-lg bg-[#091A31] border border-dashed border-[#264975] p-6 text-center">
+            <div className="h-52 flex flex-col items-center justify-center rounded-lg bg-zinc-900/65 border border-dashed border-zinc-700 p-6 text-center">
               <Clock className="w-6 h-6 text-amber-300 mb-2" />
               <p className="text-sm font-medium text-white">En publicación pendiente</p>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-zinc-400 mt-1">
                 Esperando archivo INFODIA del {formatDateEs(targetIso)}.
               </p>
             </div>
@@ -509,33 +509,33 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
 
       {/* Second Row of Day-Only Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-6">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
           <div className="flex items-center gap-2 mb-4">
-            <BarChart3 className="w-4 h-4 text-slate-300" />
+            <BarChart3 className="w-4 h-4 text-zinc-300" />
             <div>
               <h2 className="text-base font-semibold text-white">
                 Desembarque Artesanal del Día por Puerto
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-zinc-400">
                 Toneladas registradas el {formatDateEs(targetIso)} en Lota, San Vicente, TTP y Jibia
               </p>
             </div>
           </div>
 
           {!isPublished ? (
-            <div className="h-52 flex flex-col items-center justify-center rounded-lg bg-[#091A31] border border-dashed border-[#264975] p-6 text-center">
+            <div className="h-52 flex flex-col items-center justify-center rounded-lg bg-zinc-900/65 border border-dashed border-zinc-700 p-6 text-center">
               <Clock className="w-6 h-6 text-amber-300 mb-2" />
               <p className="text-sm font-medium text-white">En publicación pendiente</p>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-zinc-400 mt-1">
                 Los datos artesanales del día aparecerán aquí al publicar la fecha.
               </p>
             </div>
           ) : dayArtesanalBarItems.every((i) => i.values.ton <= 0) ? (
-            <div className="h-52 flex flex-col items-center justify-center rounded-lg bg-[#091A31] border border-[#1E3A5F] p-6 text-center">
-              <p className="text-sm font-medium text-slate-200">
+            <div className="h-52 flex flex-col items-center justify-center rounded-lg bg-zinc-900/65 border border-zinc-800/80 p-6 text-center">
+              <p className="text-sm font-medium text-zinc-200">
                 Sin desembarque artesanal registrado el {formatDateEs(targetIso)}
               </p>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-zinc-400 mt-1">
                 No figuran descargas en Lota, San Vicente, TTP ni Jibia para esta fecha.
               </p>
             </div>
@@ -558,24 +558,24 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
           )}
         </div>
 
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-6">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
           <div className="flex items-center gap-2 mb-4">
-            <PieChart className="w-4 h-4 text-slate-300" />
+            <PieChart className="w-4 h-4 text-zinc-300" />
             <div>
               <h2 className="text-base font-semibold text-white">
                 Participación Industrial vs Artesanal ({formatDateEs(targetIso)})
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-zinc-400">
                 Proporción capturada exclusivamente en la jornada seleccionada
               </p>
             </div>
           </div>
 
           {!isPublished ? (
-            <div className="h-52 flex flex-col items-center justify-center rounded-lg bg-[#091A31] border border-dashed border-[#264975] p-6 text-center">
+            <div className="h-52 flex flex-col items-center justify-center rounded-lg bg-zinc-900/65 border border-dashed border-zinc-700 p-6 text-center">
               <Clock className="w-6 h-6 text-amber-300 mb-2" />
               <p className="text-sm font-medium text-white">En publicación pendiente</p>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-zinc-400 mt-1">
                 Sin participación calculable hasta recibir el reporte de esta fecha.
               </p>
             </div>
@@ -591,13 +591,13 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
 
       {/* Show empty fleet placeholder ONLY if workspace has no accumulated reports yet */}
       {!isPublished && allReports.length === 0 && (
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#1E3A5F] flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl overflow-hidden">
+          <div className="px-6 py-4 border-b border-zinc-800/80 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold text-white">
                 Situación Operativa Flota PAM · {formatDateEs(targetIso)}
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-zinc-400 mt-0.5">
                 En publicación pendiente — esperando el primer archivo INFODIA del espacio
               </p>
             </div>
@@ -608,7 +608,7 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-[#1E3A5F] bg-[#112B4E] text-slate-300">
+                <tr className="border-b border-zinc-800/80 bg-zinc-900/80 text-zinc-300">
                   <th className="py-2.5 px-4 font-medium">PAM</th>
                   <th className="py-2.5 px-4 font-medium">Patrón</th>
                   <th className="py-2.5 px-4 font-medium">ETD</th>
@@ -618,7 +618,7 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
               </thead>
               <tbody>
                 <tr>
-                  <td colSpan={5} className="py-8 px-4 text-center text-slate-400">
+                  <td colSpan={5} className="py-8 px-4 text-center text-zinc-400">
                     INFODIA del {formatDateEs(targetIso)} en publicación pendiente.
                   </td>
                 </tr>

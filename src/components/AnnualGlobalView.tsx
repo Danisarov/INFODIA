@@ -360,8 +360,8 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
               : `Análisis Global Anual ${focusReport.year}`}
           </h1>
         </div>
-        <div className="flex items-center gap-2 text-xs text-slate-300 bg-[#0C213D] border border-[#1E3A5F] px-3 py-1.5 rounded-lg">
-          <Layers className="w-3.5 h-3.5 text-slate-300" />
+        <div className="flex items-center gap-2 text-xs text-zinc-300 bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 px-3 py-1.5 rounded-lg">
+          <Layers className="w-3.5 h-3.5 text-zinc-300" />
           <span>
             {selectedYear === 'all'
               ? `${latestByYear.size} ${latestByYear.size === 1 ? 'año consolidado' : 'años consolidados'}`
@@ -372,61 +372,61 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
 
       {/* Global Annual KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-5">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-5">
+          <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Captura Global Acumulada</span>
-            <Layers className="w-4 h-4 text-slate-300" />
+            <Layers className="w-4 h-4 text-zinc-300" />
           </div>
           <p className="mt-2 text-3xl font-semibold font-oswald text-white">
-            {formatTon(globalTotals.general, 1)} <span className="text-xs font-sans font-normal text-slate-400">ton</span>
+            {formatTon(globalTotals.general, 1)} <span className="text-xs font-sans font-normal text-zinc-400">ton</span>
           </p>
-          <div className="mt-3 pt-3 border-t border-[#183153] flex items-center justify-between text-xs text-slate-400">
+          <div className="mt-3 pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs text-zinc-400">
             <span>Avance cuota año {focusReport.year}</span>
-            <span className="font-mono font-semibold text-slate-200">
+            <span className="font-mono font-semibold text-zinc-200">
               {formatPct(focusReport.summary.avanceCuotaIndustrialPct, 0)}
             </span>
           </div>
         </div>
 
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-5">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-5">
+          <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Total Industrial Anual</span>
-            <Ship className="w-4 h-4 text-slate-300" />
+            <Ship className="w-4 h-4 text-zinc-300" />
           </div>
           <p className="mt-2 text-3xl font-semibold font-oswald text-white">
-            {formatTon(globalTotals.industrial, 1)} <span className="text-xs font-sans font-normal text-slate-400">ton</span>
+            {formatTon(globalTotals.industrial, 1)} <span className="text-xs font-sans font-normal text-zinc-400">ton</span>
           </p>
-          <div className="mt-3 pt-3 border-t border-[#183153] flex items-center justify-between text-xs text-slate-400">
+          <div className="mt-3 pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs text-zinc-400">
             <span>Participación global</span>
-            <span className="font-mono font-semibold text-slate-200">{formatPct(indSharePct, 1)}</span>
+            <span className="font-mono font-semibold text-zinc-200">{formatPct(indSharePct, 1)}</span>
           </div>
         </div>
 
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-5">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-5">
+          <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Total Artesanal Anual</span>
-            <Anchor className="w-4 h-4 text-slate-300" />
+            <Anchor className="w-4 h-4 text-zinc-300" />
           </div>
           <p className="mt-2 text-3xl font-semibold font-oswald text-white">
-            {formatTon(globalTotals.artesanal, 1)} <span className="text-xs font-sans font-normal text-slate-400">ton</span>
+            {formatTon(globalTotals.artesanal, 1)} <span className="text-xs font-sans font-normal text-zinc-400">ton</span>
           </p>
-          <div className="mt-3 pt-3 border-t border-[#183153] flex items-center justify-between text-xs text-slate-400">
+          <div className="mt-3 pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs text-zinc-400">
             <span>Participación global</span>
-            <span className="font-mono font-semibold text-slate-200">{formatPct(artSharePct, 1)}</span>
+            <span className="font-mono font-semibold text-zinc-200">{formatPct(artSharePct, 1)}</span>
           </div>
         </div>
 
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-5">
-          <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-5">
+          <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>Harina, Aceite y Congelado</span>
-            <Factory className="w-4 h-4 text-slate-300" />
+            <Factory className="w-4 h-4 text-zinc-300" />
           </div>
           <p className="mt-2 text-3xl font-semibold font-oswald text-white">
-            {formatInt(globalTotals.harina)} <span className="text-xs font-sans font-normal text-slate-400">ton harina</span>
+            {formatInt(globalTotals.harina)} <span className="text-xs font-sans font-normal text-zinc-400">ton harina</span>
           </p>
-          <div className="mt-3 pt-3 border-t border-[#183153] flex items-center justify-between text-xs text-slate-400">
+          <div className="mt-3 pt-3 border-t border-zinc-800/80 flex items-center justify-between text-xs text-zinc-400">
             <span>Aceite {formatInt(globalTotals.aceite)} t</span>
-            <span className="font-oswald text-sm text-slate-200">
+            <span className="font-oswald text-sm text-zinc-200">
               Cong. {formatTon(globalTotals.congelado, 0)} t
             </span>
           </div>
@@ -435,29 +435,29 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
 
       {/* 3D Bar Charts Row */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2 bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-6">
+        <div className="xl:col-span-2 bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-slate-300" />
+              <BarChart3 className="w-4 h-4 text-zinc-300" />
               <div>
                 <h2 className="text-base font-semibold text-white">
                   Gráfico de Barras 3D · Evolución Mensual {focusReport.year}
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-zinc-400">
                   Comparativo mensual en volumen isométrico 3D (toneladas)
                 </p>
               </div>
             </div>
 
             {canCompareYears && (
-              <div className="flex items-center gap-1 p-1 bg-[#112B4E] border border-[#1E3A5F] rounded-lg text-xs">
+              <div className="flex items-center gap-1 p-1 bg-zinc-900/75 border border-zinc-800/80 rounded-lg text-xs">
                 <button
                   type="button"
                   onClick={() => setBarMode('fleet')}
                   className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
                     effectiveBarMode === 'fleet'
-                      ? 'bg-slate-600 text-white font-medium'
-                      : 'text-slate-300 hover:text-white'
+                      ? 'bg-zinc-700 text-white font-medium'
+                      : 'text-zinc-300 hover:text-white'
                   }`}
                 >
                   Ind. vs Art.
@@ -467,8 +467,8 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
                   onClick={() => setBarMode('years')}
                   className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
                     effectiveBarMode === 'years'
-                      ? 'bg-slate-600 text-white font-medium'
-                      : 'text-slate-300 hover:text-white'
+                      ? 'bg-zinc-700 text-white font-medium'
+                      : 'text-zinc-300 hover:text-white'
                   }`}
                 >
                   {availableYears[0]} vs {availableYears[availableYears.length - 1]}
@@ -485,14 +485,14 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
           />
         </div>
 
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-6">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
           <div className="flex items-center gap-2 mb-4">
-            <BarChart3 className="w-4 h-4 text-slate-300" />
+            <BarChart3 className="w-4 h-4 text-zinc-300" />
             <div>
               <h2 className="text-base font-semibold text-white">
                 Barras 3D · Captura Anual PAM
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-zinc-400">
                 Total acumulado {focusReport.year} por embarcación propia
               </p>
             </div>
@@ -518,14 +518,14 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
 
       {/* 3D Pie Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-6">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
           <div className="flex items-center gap-2 mb-4">
-            <PieChart className="w-4 h-4 text-slate-300" />
+            <PieChart className="w-4 h-4 text-zinc-300" />
             <div>
               <h2 className="text-base font-semibold text-white">
                 Composición Global de Capturas
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-zinc-400">
                 Participación porcentual por especie y segmento de flota
               </p>
             </div>
@@ -534,14 +534,14 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
           <PieChart3D slices={speciesPieSlices} unit="ton" />
         </div>
 
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-6">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
           <div className="flex items-center gap-2 mb-4">
-            <PieChart className="w-4 h-4 text-slate-300" />
+            <PieChart className="w-4 h-4 text-zinc-300" />
             <div>
               <h2 className="text-base font-semibold text-white">
                 Participación Flota PAM {focusReport.year}
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-zinc-400">
                 Distribución anual entre naves propias con sus tonos identificatorios
               </p>
             </div>
@@ -553,14 +553,14 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
 
       {/* Secondary 3D Pie + PAM Summary Strip */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-6">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
           <div className="flex items-center gap-2 mb-4">
-            <PieChart className="w-4 h-4 text-slate-300" />
+            <PieChart className="w-4 h-4 text-zinc-300" />
             <div>
               <h2 className="text-base font-semibold text-white">
                 Desembarque Artesanal por Puerto
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-zinc-400">
                 Acumulado anual distribuido entre Lota, San Vicente y TTP
               </p>
             </div>
@@ -569,29 +569,29 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
           <PieChart3D slices={artesanalPortSlices} unit="ton" />
         </div>
 
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-6">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
           <h2 className="text-base font-semibold text-white">
             Rendimiento Anual por PAM ({focusReport.year})
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-zinc-400 mt-0.5">
             Resumen anual de mareas, jurel, caballa y promedio por marea
           </p>
 
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-[#1E3A5F] bg-[#112B4E] text-slate-300">
+                <tr className="border-b border-zinc-800/80 bg-zinc-900/75 text-zinc-300">
                   <th className="py-2 px-3 font-medium">PAM</th>
                   <th className="py-2 px-3 font-medium text-right">Mareas</th>
                   <th className="py-2 px-3 font-medium text-right">Prom./Marea</th>
                   <th className="py-2 px-3 font-medium text-right">Total Anual</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#183153]">
+              <tbody className="divide-y divide-zinc-800/80">
                 {focusReport.pamFleet.map((v, i) => {
                   const avg = v.mareasAnuales > 0 ? v.totalAnual / v.mareasAnuales : 0;
                   return (
-                    <tr key={`${v.pam}_${i}`} className="hover:bg-[#112B4E]/60">
+                    <tr key={`${v.pam}_${i}`} className="hover:bg-zinc-900/60">
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center justify-center min-w-[104px] px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wide ${getPamBadgeClasses(v.pam)}`}
@@ -599,10 +599,10 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
                           {v.pam}
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono text-slate-300">
+                      <td className="py-2.5 px-3 text-right font-mono text-zinc-300">
                         {v.mareasAnuales}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-mono text-slate-300">
+                      <td className="py-2.5 px-3 text-right font-mono text-zinc-300">
                         {formatTon(avg, 1)} t
                       </td>
                       <td className="py-2.5 px-3 text-right font-oswald text-sm font-medium text-white">
@@ -618,12 +618,12 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
       </div>
 
       {/* 12-Month Consolidated Annual Ledger */}
-      <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#1E3A5F]">
+      <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl overflow-hidden">
+        <div className="px-6 py-4 border-b border-zinc-800/80">
           <h2 className="text-base font-semibold text-white">
             Resumen Mensual Global {focusReport.year}
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-zinc-400 mt-0.5">
             Desglose completo de enero a diciembre para capturas industriales, congelado y artesanales
           </p>
         </div>
@@ -631,7 +631,7 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[#1E3A5F] bg-[#112B4E] text-slate-300">
+              <tr className="border-b border-zinc-800/80 bg-zinc-900/75 text-zinc-300">
                 <th className="py-2.5 px-3 font-medium">Mes</th>
                 <th className="py-2.5 px-3 font-medium text-right">Ind. Jurel</th>
                 <th className="py-2.5 px-3 font-medium text-right">Ind. Caballa</th>
@@ -643,20 +643,20 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
                 <th className="py-2.5 px-3 font-medium text-right">Total Mes</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#183153]">
+            <tbody className="divide-y divide-zinc-800/80">
               {monthlyRows.map((r) => (
                 <tr
                   key={r.mes}
-                  className={r.totalMes > 0 ? 'hover:bg-[#112B4E]/60' : 'opacity-60'}
+                  className={r.totalMes > 0 ? 'hover:bg-zinc-900/60' : 'opacity-60'}
                 >
-                  <td className="py-2.5 px-3 font-medium text-slate-200">{r.mes}</td>
+                  <td className="py-2.5 px-3 font-medium text-zinc-200">{r.mes}</td>
                   <td className="py-2.5 px-3 text-right font-mono text-white">{formatTon(r.indJurel, 1)}</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-slate-300">{formatTon(r.indCaballa, 1)}</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-slate-300">{formatTon(r.indCong, 1)}</td>
+                  <td className="py-2.5 px-3 text-right font-mono text-zinc-300">{formatTon(r.indCaballa, 1)}</td>
+                  <td className="py-2.5 px-3 text-right font-mono text-zinc-300">{formatTon(r.indCong, 1)}</td>
                   <td className="py-2.5 px-3 text-right font-mono text-white">{formatTon(r.artJurel, 1)}</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-slate-400">{formatTon(r.artMote, 1)}</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-slate-400">{formatTon(r.artFA, 1)}</td>
-                  <td className="py-2.5 px-3 text-right font-mono text-slate-200">{formatTon(r.artSA, 1)}</td>
+                  <td className="py-2.5 px-3 text-right font-mono text-zinc-400">{formatTon(r.artMote, 1)}</td>
+                  <td className="py-2.5 px-3 text-right font-mono text-zinc-400">{formatTon(r.artFA, 1)}</td>
+                  <td className="py-2.5 px-3 text-right font-mono text-zinc-200">{formatTon(r.artSA, 1)}</td>
                   <td className="py-2.5 px-3 text-right font-oswald text-sm font-semibold text-white">
                     {formatTon(r.totalMes, 1)}
                   </td>
@@ -664,24 +664,24 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
               ))}
             </tbody>
             <tfoot>
-              <tr className="border-t border-[#1E3A5F] bg-[#112B4E] font-semibold text-white">
+              <tr className="border-t border-zinc-800/80 bg-zinc-900/80 font-semibold text-white">
                 <td className="py-3 px-3">TOTAL {focusReport.year}</td>
                 <td className="py-3 px-3 text-right font-oswald text-sm">
                   {formatTon(monthlyRows.reduce((s, r) => s + r.indJurel, 0), 1)}
                 </td>
-                <td className="py-3 px-3 text-right font-oswald text-sm text-slate-300">
+                <td className="py-3 px-3 text-right font-oswald text-sm text-zinc-300">
                   {formatTon(monthlyRows.reduce((s, r) => s + r.indCaballa, 0), 1)}
                 </td>
-                <td className="py-3 px-3 text-right font-oswald text-sm text-slate-300">
+                <td className="py-3 px-3 text-right font-oswald text-sm text-zinc-300">
                   {formatTon(monthlyRows.reduce((s, r) => s + r.indCong, 0), 1)}
                 </td>
                 <td className="py-3 px-3 text-right font-oswald text-sm">
                   {formatTon(monthlyRows.reduce((s, r) => s + r.artJurel, 0), 1)}
                 </td>
-                <td className="py-3 px-3 text-right font-oswald text-sm text-slate-300">
+                <td className="py-3 px-3 text-right font-oswald text-sm text-zinc-300">
                   {formatTon(monthlyRows.reduce((s, r) => s + r.artMote, 0), 1)}
                 </td>
-                <td className="py-3 px-3 text-right font-oswald text-sm text-slate-300">
+                <td className="py-3 px-3 text-right font-oswald text-sm text-zinc-300">
                   {formatTon(monthlyRows.reduce((s, r) => s + r.artFA, 0), 1)}
                 </td>
                 <td className="py-3 px-3 text-right font-oswald text-sm">

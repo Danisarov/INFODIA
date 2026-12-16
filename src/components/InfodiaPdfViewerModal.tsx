@@ -366,10 +366,10 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#040B16]/85 p-3 sm:p-5">
-      <div className="w-full max-w-5xl h-[92vh] bg-[#0C213D] border border-[#1E3A5F] rounded-xl overflow-hidden flex flex-col shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-3 sm:p-5">
+      <div className="w-full max-w-5xl h-[92vh] bg-zinc-950/95 backdrop-blur-md border border-zinc-800/90 rounded-xl overflow-hidden flex flex-col shadow-2xl">
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-[#1E3A5F] bg-[#0A1B33] shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-zinc-800/80 bg-black/75 shrink-0">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <FileText className="w-4 h-4 text-rose-400 shrink-0" />
@@ -379,13 +379,13 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
               <span className="px-2 py-0.5 text-[11px] font-mono font-semibold rounded bg-zinc-800 border border-zinc-600 text-zinc-100">
                 {folioLabel}
               </span>
-              <span className="hidden sm:inline-block px-2 py-0.5 text-[11px] rounded bg-[#112B4E] border border-[#1E3A5F] text-slate-300">
+              <span className="hidden sm:inline-block px-2 py-0.5 text-[11px] rounded bg-zinc-900/90 border border-zinc-700/80 text-zinc-300">
                 {activePdfPayload?.isOriginalPdf
                   ? 'PDF Original Publicado'
-                  : 'Resumen Horizontal (Máx. 3 págs.)'}
+                  : 'Resumen Horizontal (2 págs.)'}
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 truncate mt-0.5">
+            <p className="text-[11px] text-zinc-400 truncate mt-0.5">
               {report.sourceFileName} · {pageCount > 0 ? `${pageCount} páginas` : 'Cargando páginas...'} ·{' '}
               {wheelMode === 'zoom'
                 ? 'Rueda del mouse para zoom · Arrastra para mover'
@@ -396,7 +396,7 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-[#112B4E] cursor-pointer"
+            className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-900 cursor-pointer"
             aria-label="Cerrar visualizador PDF"
           >
             <X className="w-5 h-5" />
@@ -404,23 +404,23 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
         </div>
 
         {/* Viewer Controls Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 border-b border-[#1E3A5F] bg-[#0C213D] shrink-0 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-2.5 border-b border-zinc-800/80 bg-zinc-950/90 shrink-0 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setZoom((z) => Math.max(MIN_ZOOM, Number((z - 0.15).toFixed(2))))}
-              className="p-1.5 rounded-lg bg-[#112B4E] border border-[#1E3A5F] text-slate-200 hover:bg-[#173866] cursor-pointer"
+              className="p-1.5 rounded-lg bg-zinc-900/85 border border-zinc-700/80 text-zinc-200 hover:bg-zinc-800 cursor-pointer"
               title="Reducir zoom"
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
-            <span className="font-mono text-slate-200 min-w-[46px] text-center">
+            <span className="font-mono text-zinc-200 min-w-[46px] text-center">
               {Math.round(zoom * 100)}%
             </span>
             <button
               type="button"
               onClick={() => setZoom((z) => Math.min(MAX_ZOOM, Number((z + 0.15).toFixed(2))))}
-              className="p-1.5 rounded-lg bg-[#112B4E] border border-[#1E3A5F] text-slate-200 hover:bg-[#173866] cursor-pointer"
+              className="p-1.5 rounded-lg bg-zinc-900/85 border border-zinc-700/80 text-zinc-200 hover:bg-zinc-800 cursor-pointer"
               title="Aumentar zoom"
             >
               <ZoomIn className="w-3.5 h-3.5" />
@@ -429,7 +429,7 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
             <button
               type="button"
               onClick={() => setZoom(DEFAULT_ZOOM)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#112B4E] border border-[#1E3A5F] text-slate-200 hover:bg-[#173866] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-900/85 border border-zinc-700/80 text-zinc-200 hover:bg-zinc-800 cursor-pointer"
               title="Restablecer zoom"
             >
               <RotateCcw className="w-3 h-3" />
@@ -441,8 +441,8 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
               onClick={() => setWheelMode((m) => (m === 'zoom' ? 'scroll' : 'zoom'))}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border cursor-pointer transition-colors ${
                 wheelMode === 'zoom'
-                  ? 'bg-sky-900/50 border-sky-500/50 text-sky-100'
-                  : 'bg-[#112B4E] border-[#1E3A5F] text-slate-200 hover:bg-[#173866]'
+                  ? 'bg-zinc-700 border-zinc-400 text-white'
+                  : 'bg-zinc-900/85 border-zinc-700/80 text-zinc-200 hover:bg-zinc-800'
               }`}
               title="Alternar función de la rueda del mouse entre Zoom y Desplazar"
             >
@@ -454,7 +454,7 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
               <button
                 type="button"
                 onClick={() => setViewMode((m) => (m === 'auto' ? 'generated' : 'auto'))}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#112B4E] border border-[#1E3A5F] text-slate-200 hover:bg-[#173866] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900/85 border border-zinc-700/80 text-zinc-200 hover:bg-zinc-800 cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 {viewMode === 'auto' ? 'Ver ficha PDF resumida' : 'Ver PDF original'}
@@ -470,9 +470,9 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
                   onClose();
                   onOpenInDashboard(report.reportId);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#112B4E] border border-[#1E3A5F] text-slate-100 hover:bg-[#173866] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900/85 border border-zinc-700/80 text-zinc-100 hover:bg-zinc-800 cursor-pointer"
               >
-                <ExternalLink className="w-3.5 h-3.5 text-sky-300" />
+                <ExternalLink className="w-3.5 h-3.5 text-zinc-300" />
                 Abrir en INFODIA
               </button>
             )}
@@ -481,7 +481,7 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
               type="button"
               onClick={handleDownloadPdf}
               disabled={!activePdfPayload}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-600 border border-slate-500/60 text-white font-medium hover:bg-slate-500 cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-zinc-800 border border-zinc-600/70 text-white font-medium hover:bg-zinc-700 cursor-pointer disabled:opacity-50"
             >
               <Download className="w-3.5 h-3.5" />
               Descargar PDF
@@ -491,7 +491,7 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
               <button
                 type="button"
                 onClick={handleDownloadOriginalExcel}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#112B4E] border border-[#1E3A5F] text-slate-100 hover:bg-[#173866] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900/85 border border-zinc-700/80 text-zinc-100 hover:bg-zinc-800 cursor-pointer"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
                 Original Excel
@@ -501,7 +501,7 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
             <button
               type="button"
               onClick={() => exportReportsToExcel([report], `INFODIA_${report.reportDate}`)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#112B4E] border border-[#1E3A5F] text-slate-100 hover:bg-[#173866] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900/85 border border-zinc-700/80 text-zinc-100 hover:bg-zinc-800 cursor-pointer"
             >
               <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
               Exportar Excel
@@ -511,7 +511,7 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
               type="button"
               onClick={handlePrintDocumentOnly}
               disabled={!activePdfPayload || printing}
-              title="Imprimir solo el documento completo sin bordes (horizontal, máx. 3 páginas)"
+              title="Imprimir solo el documento completo sin bordes (horizontal, 2 páginas)"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-700 border border-zinc-500 text-white font-medium hover:bg-zinc-600 disabled:opacity-50 cursor-pointer"
             >
               {printing ? (
@@ -531,12 +531,12 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
           onMouseMove={handleMouseMove}
           onMouseUp={stopPanning}
           onMouseLeave={stopPanning}
-          className={`flex-1 overflow-auto bg-[#071426] p-4 sm:p-6 select-none ${
+          className={`flex-1 overflow-auto bg-black/80 p-4 sm:p-6 select-none ${
             isPanning ? 'cursor-grabbing' : 'cursor-grab'
           }`}
         >
           {(loading || rendering) && (
-            <div className="flex items-center justify-center gap-2 py-8 text-xs text-slate-300">
+            <div className="flex items-center justify-center gap-2 py-8 text-xs text-zinc-300">
               <Loader2 className="w-4 h-4 animate-spin" />
               <span>{loading ? 'Cargando documento...' : 'Renderizando páginas PDF...'}</span>
             </div>

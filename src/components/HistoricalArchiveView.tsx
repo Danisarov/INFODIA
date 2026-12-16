@@ -137,7 +137,7 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
         <button
           type="button"
           onClick={onOpenUpload}
-          className="px-4 py-2 text-xs font-medium text-white bg-slate-600 border border-slate-500/60 rounded-lg hover:bg-slate-500 transition-colors cursor-pointer"
+          className="px-4 py-2 text-xs font-medium text-white bg-zinc-800 border border-zinc-600/70 rounded-lg hover:bg-zinc-700 transition-colors cursor-pointer"
         >
           Agregar archivos 2025 / 2026
         </button>
@@ -153,28 +153,28 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
               key={yr}
               type="button"
               onClick={() => setMatrixYear(yr)}
-              className={`text-left p-5 rounded-xl border transition-colors cursor-pointer ${
+              className={`text-left p-5 rounded-xl border transition-colors cursor-pointer backdrop-blur-md ${
                 matrixYear === yr
-                  ? 'bg-[#112B4E] border-slate-300'
-                  : 'bg-[#0C213D] border-[#1E3A5F] hover:border-slate-500'
+                  ? 'bg-zinc-900/85 border-zinc-400'
+                  : 'bg-zinc-950/72 border-zinc-800/80 hover:border-zinc-600'
               }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold text-white">Año {yr}</span>
-                <span className="font-mono text-xs text-slate-400">
+                <span className="font-mono text-xs text-zinc-400">
                   {stats?.count || 0} INFODIA cargados
                 </span>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
                 <div>
-                  <span className="text-slate-400 block">Último acumulado</span>
+                  <span className="text-zinc-400 block">Último acumulado</span>
                   <span className="font-oswald text-base font-medium text-white">
                     {latest ? `${formatTon(latest.summary.totalGeneralAnual, 1)} t` : 'Sin datos'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Avance industrial</span>
-                  <span className="font-mono font-medium text-slate-200">
+                  <span className="text-zinc-400 block">Avance industrial</span>
+                  <span className="font-mono font-medium text-zinc-200">
                     {latest ? formatPct(latest.summary.avanceCuotaIndustrialPct, 0) : '—'}
                   </span>
                 </div>
@@ -185,15 +185,15 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
       </div>
 
       {/* Annual Coverage Matrix with weekday initials */}
-      <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-6">
+      <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-slate-300" />
+            <Calendar className="w-4 h-4 text-zinc-300" />
             <h2 className="text-base font-semibold text-white">
               Cobertura Diaria {matrixYear}
             </h2>
           </div>
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-zinc-400">
             Iniciales: Lunes (L), Martes (M), Miércoles (X), Jueves (J), Viernes (V), Sábado (S), Domingo (D) · Clic en día celeste para ver PDF original
           </span>
         </div>
@@ -201,7 +201,7 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-[11px]">
             <thead>
-              <tr className="border-b border-[#1E3A5F] text-slate-400">
+              <tr className="border-b border-zinc-800/80 text-zinc-400">
                 <th className="py-2 pr-3 text-left font-medium w-24">Mes</th>
                 {Array.from({ length: 31 }, (_, i) => (
                   <th key={i + 1} className="py-2 px-0.5 text-center font-mono font-normal">
@@ -210,13 +210,13 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#183153]">
+            <tbody className="divide-y divide-zinc-800/80">
               {MONTH_NAMES_ES.map((mName, mIdx) => {
                 const mNum = mIdx + 1;
                 const daysInMonth = new Date(matrixYear, mNum, 0).getDate();
                 return (
                   <tr key={mName}>
-                    <td className="py-1.5 pr-3 font-medium text-slate-200 whitespace-nowrap">
+                    <td className="py-1.5 pr-3 font-medium text-zinc-200 whitespace-nowrap">
                       {mName}
                     </td>
                     {Array.from({ length: 31 }, (_, dIdx) => {
@@ -240,13 +240,13 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
                               title={`${dayFullName} ${iso} · ${formatTon(rep.summary.totalGeneralMes, 1)} t · Clic para ver PDF original`}
                               className={`w-full min-w-[24px] h-8 rounded flex flex-col items-center justify-center leading-tight transition-colors cursor-pointer ${
                                 isActive
-                                  ? 'bg-sky-300 text-[#071426] ring-1 ring-white'
+                                  ? 'bg-sky-300 text-zinc-950 ring-1 ring-white'
                                   : 'bg-sky-500 text-white hover:bg-sky-400'
                               }`}
                             >
                               <span
                                 className={`text-[8px] font-semibold uppercase ${
-                                  isActive ? 'text-[#071426]' : 'text-sky-100'
+                                  isActive ? 'text-zinc-950' : 'text-sky-100'
                                 }`}
                               >
                                 {dayInitial}
@@ -260,13 +260,13 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
                               title={`${dayFullName} ${iso} · Sin reporte`}
                               className={`w-full min-w-[24px] h-8 rounded inline-flex flex-col items-center justify-center leading-tight ${
                                 isWeekend
-                                  ? 'bg-[#091A31] text-slate-500'
-                                  : 'bg-[#112B4E] text-slate-400'
+                                  ? 'bg-black/65 text-zinc-500'
+                                  : 'bg-zinc-900/70 text-zinc-400'
                               }`}
                             >
                               <span
                                 className={`text-[8px] font-medium uppercase ${
-                                  isWeekend ? 'text-slate-500' : 'text-slate-400'
+                                  isWeekend ? 'text-zinc-500' : 'text-zinc-400'
                                 }`}
                               >
                                 {dayInitial}
@@ -288,24 +288,24 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
       </div>
 
       {/* Accumulated Daily Ledger */}
-      <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 border-b border-[#1E3A5F]">
+      <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4 border-b border-zinc-800/80">
           <div>
             <h2 className="text-base font-semibold text-white">
               Archivos INFODIA Acumulados ({filteredList.length})
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-zinc-400 mt-0.5">
               Historial cronológico de reportes diarios procesados
             </p>
           </div>
           <div className="relative w-full sm:w-64">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar fecha, mes o archivo..."
-              className="w-full pl-8 pr-3 py-1.5 text-xs border border-[#1E3A5F] rounded-lg bg-[#112B4E] text-white placeholder:text-slate-400 focus:outline-none focus:border-slate-400"
+              className="w-full pl-8 pr-3 py-1.5 text-xs border border-zinc-800 rounded-lg bg-zinc-900/80 text-white placeholder:text-zinc-400 focus:outline-none focus:border-zinc-500"
             />
           </div>
         </div>
@@ -313,7 +313,7 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[#1E3A5F] bg-[#112B4E] text-slate-300">
+              <tr className="border-b border-zinc-800/80 bg-zinc-900/75 text-zinc-300">
                 <th className="py-2.5 px-4 font-medium">Folio / Fecha</th>
                 <th className="py-2.5 px-4 font-medium">Archivo</th>
                 <th className="py-2.5 px-4 font-medium text-right">Industrial Mes</th>
@@ -323,10 +323,10 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
                 <th className="py-2.5 px-4 font-medium text-right">Acciones</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#183153]">
+            <tbody className="divide-y divide-zinc-800/80">
               {filteredList.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 px-4 text-center text-slate-400">
+                  <td colSpan={7} className="py-8 px-4 text-center text-zinc-400">
                     No hay reportes que coincidan con el filtro actual.
                   </td>
                 </tr>
@@ -339,7 +339,7 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
                       key={r.reportId}
                       onClick={() => onSelectReport(r.reportId)}
                       className={`cursor-pointer transition-colors ${
-                        isActive ? 'bg-slate-600/40' : 'hover:bg-[#112B4E]/60'
+                        isActive ? 'bg-zinc-800/60' : 'hover:bg-zinc-900/60'
                       }`}
                     >
                       <td className="py-3 px-4 whitespace-nowrap">
@@ -349,7 +349,7 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
                           </span>
                           <span className="font-mono font-medium text-white">{r.reportDate}</span>
                         </div>
-                        <span className="block text-[11px] text-slate-400 mt-0.5">
+                        <span className="block text-[11px] text-zinc-400 mt-0.5">
                           {formatDateEs(r.reportDate)}
                         </span>
                       </td>
@@ -360,7 +360,7 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
                           ) : (
                             <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                           )}
-                          <span className="text-slate-200 truncate max-w-[220px]">
+                          <span className="text-zinc-200 truncate max-w-[220px]">
                             {r.sourceFileName}
                           </span>
                         </div>
@@ -371,7 +371,7 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
                       <td className="py-3 px-4 text-right font-oswald text-sm text-white">
                         {formatTon(r.summary.totalArtesanalMes)} t
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-slate-300">
+                      <td className="py-3 px-4 text-right font-mono text-zinc-300">
                         {formatTon(r.summary.harinaTonMes, 2)} t
                       </td>
                       <td className="py-3 px-4 text-right font-mono font-medium text-white">
@@ -386,9 +386,9 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
                               setViewerReport(r);
                             }}
                             title="Visualizar PDF INFODIA"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-100 bg-[#112B4E] border border-[#1E3A5F] rounded-md hover:bg-[#173866] cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-zinc-100 bg-zinc-900/80 border border-zinc-700/80 rounded-md hover:bg-zinc-800 cursor-pointer"
                           >
-                            <Eye className="w-3.5 h-3.5 text-slate-300" />
+                            <Eye className="w-3.5 h-3.5 text-zinc-300" />
                             Ver PDF
                           </button>
                           <button
@@ -396,12 +396,12 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
                             disabled={downloadingId === r.reportId}
                             onClick={(e) => handleDownloadReport(e, r)}
                             title="Descargar INFODIA publicado"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-100 bg-[#112B4E] border border-[#1E3A5F] rounded-md hover:bg-[#173866] disabled:opacity-50 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-zinc-100 bg-zinc-900/80 border border-zinc-700/80 rounded-md hover:bg-zinc-800 disabled:opacity-50 cursor-pointer"
                           >
                             {downloadingId === r.reportId ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-300" />
+                              <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-300" />
                             ) : (
-                              <Download className="w-3.5 h-3.5 text-slate-300" />
+                              <Download className="w-3.5 h-3.5 text-zinc-300" />
                             )}
                             Descargar
                           </button>
@@ -411,7 +411,7 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
                               e.stopPropagation();
                               onSelectReport(r.reportId);
                             }}
-                            className="text-xs font-medium text-slate-200 hover:text-white underline-offset-2 hover:underline cursor-pointer px-1"
+                            className="text-xs font-medium text-zinc-200 hover:text-white underline-offset-2 hover:underline cursor-pointer px-1"
                           >
                             Abrir
                           </button>
@@ -420,7 +420,7 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
                               type="button"
                               disabled={deletingId === r.reportId}
                               onClick={(e) => handleDelete(e, r.reportId)}
-                              className="p-1 text-slate-400 hover:text-rose-400 cursor-pointer"
+                              className="p-1 text-zinc-400 hover:text-rose-400 cursor-pointer"
                               aria-label={`Eliminar ${r.reportDate}`}
                             >
                               <Trash2 className="w-3.5 h-3.5" />

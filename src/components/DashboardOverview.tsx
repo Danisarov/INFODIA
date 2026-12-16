@@ -231,14 +231,14 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
 
       {/* Additional Charts Row 1: 3D Species Mix + 3D Discharge Destination */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-6">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
           <div className="flex items-center gap-2 mb-4">
-            <PieChart className="w-4 h-4 text-sky-400" />
+            <PieChart className="w-4 h-4 text-zinc-300" />
             <div>
               <h2 className="text-base font-semibold text-white">
                 Composición de Capturas del Mes
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-zinc-400">
                 Participación porcentual por especie y flota en el mes en curso
               </p>
             </div>
@@ -250,14 +250,14 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           />
         </div>
 
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-6">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
           <div className="flex items-center gap-2 mb-4">
-            <PieChart className="w-4 h-4 text-teal-400" />
+            <PieChart className="w-4 h-4 text-zinc-300" />
             <div>
               <h2 className="text-base font-semibold text-white">
                 Destino por Descarga PAM (Mes)
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-zinc-400">
                 Distribución porcentual entre Isla Quihua, Congelado, Food Corp y Landes
               </p>
             </div>
@@ -272,14 +272,14 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
 
       {/* Additional Charts Row 2: 3D Bar PAM Monthly + Artisanal Daily Trend */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-6">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
           <div className="flex items-center gap-2 mb-4">
-            <BarChart3 className="w-4 h-4 text-sky-400" />
+            <BarChart3 className="w-4 h-4 text-zinc-300" />
             <div>
               <h2 className="text-base font-semibold text-white">
                 Captura Mensual por Nave PAM Propia
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-zinc-400">
                 Toneladas del mes por embarcación con sus colores identificatorios
               </p>
             </div>
@@ -301,26 +301,26 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           />
         </div>
 
-        <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-6">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-teal-400" />
+              <BarChart3 className="w-4 h-4 text-zinc-300" />
               <div>
                 <h2 className="text-base font-semibold text-white">
                   Desembarques Artesanales Diarios por Puerto
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-zinc-400">
                   Detalle diario del mes entre Lota, San Vicente, TTP y Jibia
                 </p>
               </div>
             </div>
-            <span className="font-oswald text-sm text-sky-300 shrink-0">
+            <span className="font-oswald text-sm text-zinc-200 shrink-0">
               Mes: {formatTon(artesanalesTotales.mesTotal, 0)} t
             </span>
           </div>
 
           {artisanalDailyChartData.length === 0 ? (
-            <div className="h-52 flex items-center justify-center rounded-lg bg-[#091A31] border border-[#1E3A5F] text-xs text-slate-400">
+            <div className="h-52 flex items-center justify-center rounded-lg bg-zinc-900/65 border border-zinc-800/80 text-xs text-zinc-400">
               Sin desembarques artesanales diarios con movimiento en este reporte.
             </div>
           ) : (
@@ -331,31 +331,31 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   maxBarSize={22}
                   margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1E3A5F" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#27272A" vertical={false} />
                   <XAxis
                     dataKey="fecha"
-                    tick={{ fontSize: 10, fill: '#94A3B8' }}
-                    axisLine={{ stroke: '#1E3A5F' }}
+                    tick={{ fontSize: 10, fill: '#A1A1AA' }}
+                    axisLine={{ stroke: '#27272A' }}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fontSize: 10, fill: '#94A3B8' }}
+                    tick={{ fontSize: 10, fill: '#A1A1AA' }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <Tooltip
                     formatter={(value: unknown) => [`${formatTon(Number(value), 1)} ton`, '']}
                     contentStyle={{
-                      backgroundColor: '#071426',
-                      borderColor: '#1E3A5F',
+                      backgroundColor: 'rgba(9, 9, 11, 0.94)',
+                      borderColor: '#3F3F46',
                       borderRadius: '8px',
                       fontSize: '12px',
                       color: '#FFFFFF',
                     }}
-                    labelStyle={{ color: '#7DD3FC', fontWeight: 600 }}
+                    labelStyle={{ color: '#E4E4E7', fontWeight: 600 }}
                     itemStyle={{ color: '#F8FAFC' }}
                   />
-                  <Legend wrapperStyle={{ fontSize: '11px', color: '#CBD5E1' }} />
+                  <Legend wrapperStyle={{ fontSize: '11px', color: '#D4D4D8' }} />
                   <Bar dataKey="Lota" stackId="art" maxBarSize={22} fill="#0EA5E9" />
                   <Bar dataKey="S. Vicente" stackId="art" maxBarSize={22} fill="#14B8A6" />
                   <Bar dataKey="TTP" stackId="art" maxBarSize={22} fill="#F59E0B" />
@@ -368,7 +368,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       </div>
 
       {/* Monthly Evolution or Multi-Year Comparison Chart */}
-      <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl p-6">
+      <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
           <div>
             <h2 className="text-base font-semibold text-white">
@@ -376,7 +376,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                 ? `Comparativa Mensual Acumulada (${yearsPresent.join(' vs ')})`
                 : `Evolución Mensual Industrial vs Artesanal (${selectedYear === 'all' ? activeReport.year : selectedYear})`}
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-zinc-400 mt-0.5">
               {showMultiYearChart
                 ? 'Toneladas mensuales comparadas entre temporadas publicadas'
                 : 'Toneladas mensuales extraídas del resumen anual y reportes diarios acumulados'}
@@ -385,7 +385,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTab('archive')}
-            className="inline-flex items-center gap-1 text-xs font-medium text-sky-300 hover:text-white cursor-pointer"
+            className="inline-flex items-center gap-1 text-xs font-medium text-zinc-300 hover:text-white cursor-pointer"
           >
             Ver matriz histórica
             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -394,16 +394,21 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
 
         <div className="h-52 sm:h-56 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1E3A5F" vertical={false} />
+            <BarChart
+              data={chartData}
+              barGap={3}
+              barCategoryGap="30%"
+              margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#27272A" vertical={false} />
               <XAxis
                 dataKey="mes"
-                tick={{ fontSize: 11, fill: '#94A3B8' }}
-                axisLine={{ stroke: '#1E3A5F' }}
+                tick={{ fontSize: 11, fill: '#A1A1AA' }}
+                axisLine={{ stroke: '#27272A' }}
                 tickLine={false}
               />
               <YAxis
-                tick={{ fontSize: 11, fill: '#94A3B8' }}
+                tick={{ fontSize: 11, fill: '#A1A1AA' }}
                 axisLine={false}
                 tickLine={false}
                 tickFormatter={(v) => `${Math.round(v / 1000)}k`}
@@ -411,29 +416,49 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               <Tooltip
                 formatter={(value: unknown) => [`${formatTon(Number(value), 1)} ton`, '']}
                 contentStyle={{
-                  backgroundColor: '#071426',
-                  borderColor: '#1E3A5F',
+                  backgroundColor: 'rgba(9, 9, 11, 0.94)',
+                  borderColor: '#3F3F46',
                   borderRadius: '8px',
                   fontSize: '12px',
                   color: '#FFFFFF',
                 }}
-                labelStyle={{ color: '#7DD3FC', fontWeight: 600 }}
+                labelStyle={{ color: '#E4E4E7', fontWeight: 600 }}
                 itemStyle={{ color: '#F8FAFC' }}
               />
-              <Legend wrapperStyle={{ fontSize: '12px', color: '#CBD5E1' }} />
+              <Legend wrapperStyle={{ fontSize: '12px', color: '#D4D4D8' }} />
               {showMultiYearChart ? (
                 <>
-                  <Bar dataKey={`Año ${yearsPresent[0]}`} fill="#64748B" radius={[4, 4, 0, 0]} />
+                  <Bar
+                    dataKey={`Año ${yearsPresent[0]}`}
+                    barSize={10}
+                    maxBarSize={12}
+                    fill="#71717A"
+                    radius={[3, 3, 0, 0]}
+                  />
                   <Bar
                     dataKey={`Año ${yearsPresent[yearsPresent.length - 1]}`}
+                    barSize={10}
+                    maxBarSize={12}
                     fill="#0EA5E9"
-                    radius={[4, 4, 0, 0]}
+                    radius={[3, 3, 0, 0]}
                   />
                 </>
               ) : (
                 <>
-                  <Bar dataKey="Industrial" fill="#0EA5E9" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="Artesanal" fill="#14B8A6" radius={[4, 4, 0, 0]} />
+                  <Bar
+                    dataKey="Industrial"
+                    barSize={10}
+                    maxBarSize={12}
+                    fill="#0EA5E9"
+                    radius={[3, 3, 0, 0]}
+                  />
+                  <Bar
+                    dataKey="Artesanal"
+                    barSize={10}
+                    maxBarSize={12}
+                    fill="#14B8A6"
+                    radius={[3, 3, 0, 0]}
+                  />
                 </>
               )}
             </BarChart>

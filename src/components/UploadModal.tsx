@@ -219,21 +219,21 @@ export const UploadModal: React.FC<UploadModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#040B16]/80 p-4">
-      <div className="w-full max-w-2xl bg-[#0C213D] border border-[#1E3A5F] rounded-xl overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#1E3A5F]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+      <div className="w-full max-w-2xl bg-zinc-950/92 backdrop-blur-md border border-zinc-800/90 rounded-xl overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800/80">
           <div>
             <h2 className="text-lg font-semibold text-white">
               Cargar reportes diarios INFODIA
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-zinc-400 mt-0.5">
               Sube uno o múltiples archivos PDF o Excel de 2025, 2026 y años siguientes para acumularlos automáticamente
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-[#112B4E] cursor-pointer"
+            className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-900 cursor-pointer"
             aria-label="Cerrar"
           >
             <X className="w-5 h-5" />
@@ -257,8 +257,8 @@ export const UploadModal: React.FC<UploadModalProps> = ({
             onClick={() => inputRef.current?.click()}
             className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${
               isDragging
-                ? 'border-slate-300 bg-[#112B4E]'
-                : 'border-[#264975] bg-[#091A31] hover:border-slate-400 hover:bg-[#112B4E]/60'
+                ? 'border-zinc-300 bg-zinc-900/85'
+                : 'border-zinc-700 bg-black/60 hover:border-zinc-500 hover:bg-zinc-900/65'
             }`}
           >
             <input
@@ -274,11 +274,11 @@ export const UploadModal: React.FC<UploadModalProps> = ({
                 }
               }}
             />
-            <Upload className="w-8 h-8 mx-auto text-slate-300" />
+            <Upload className="w-8 h-8 mx-auto text-zinc-300" />
             <p className="mt-3 text-sm font-medium text-white">
               Arrastra archivos INFODIA aquí o haz clic para seleccionar
             </p>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-zinc-400">
               Formatos compatibles: PDF (.pdf) y Excel (.xlsx, .xls, .xlsm, .csv) · Carga masiva habilitada
             </p>
           </div>
@@ -295,13 +295,13 @@ export const UploadModal: React.FC<UploadModalProps> = ({
                 </button>
               )}
             </div>
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-zinc-400">
               Si subes una fecha ya existente, se actualizará sin duplicarse.
             </span>
           </div>
 
           {queue.length > 0 && (
-            <div className="border border-[#1E3A5F] bg-[#091A31] rounded-lg divide-y divide-[#183153] max-h-60 overflow-y-auto">
+            <div className="border border-zinc-800/80 bg-black/60 rounded-lg divide-y divide-zinc-800/80 max-h-60 overflow-y-auto">
               {queue.map((item) => (
                 <div
                   key={item.id}
@@ -316,7 +316,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
                     <div className="min-w-0">
                       <p className="font-medium text-white truncate">{item.fileName}</p>
                       {item.reportDate && (
-                        <p className="text-slate-400 font-mono">{item.reportDate}</p>
+                        <p className="text-zinc-400 font-mono">{item.reportDate}</p>
                       )}
                       {item.error && (
                         <p className="text-rose-400 truncate" title={item.error}>
@@ -327,16 +327,16 @@ export const UploadModal: React.FC<UploadModalProps> = ({
                   </div>
                   <div className="shrink-0 flex items-center gap-1.5 font-medium">
                     {item.status === 'pending' && (
-                      <span className="text-slate-400">En cola</span>
+                      <span className="text-zinc-400">En cola</span>
                     )}
                     {item.status === 'extracting' && (
-                      <span className="inline-flex items-center gap-1 text-slate-200">
+                      <span className="inline-flex items-center gap-1 text-zinc-200">
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         Extrayendo datos
                       </span>
                     )}
                     {item.status === 'saving' && (
-                      <span className="inline-flex items-center gap-1 text-slate-200">
+                      <span className="inline-flex items-center gap-1 text-zinc-200">
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         Guardando
                       </span>
@@ -360,12 +360,12 @@ export const UploadModal: React.FC<UploadModalProps> = ({
           )}
         </div>
 
-        <div className="px-6 py-3.5 bg-[#0A1B33] border-t border-[#1E3A5F] flex justify-end">
+        <div className="px-6 py-3.5 bg-zinc-900/75 border-t border-zinc-800/80 flex justify-end">
           <button
             type="button"
             disabled={isProcessing}
             onClick={onClose}
-            className="px-4 py-2 text-xs font-medium text-white bg-slate-600 border border-slate-500/60 rounded-lg hover:bg-slate-500 disabled:opacity-50 cursor-pointer"
+            className="px-4 py-2 text-xs font-medium text-white bg-zinc-800 border border-zinc-600/70 rounded-lg hover:bg-zinc-700 disabled:opacity-50 cursor-pointer"
           >
             {isProcessing ? 'Procesando archivos...' : 'Listo'}
           </button>

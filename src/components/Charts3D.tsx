@@ -157,15 +157,15 @@ export const BarChart3D: React.FC<BarChart3DProps> = ({
           {/* 3D Isometric Back Plane & Grid */}
           <polygon
             points={`${padLeft},${padTop} ${padLeft + dx},${padTop - dy} ${padLeft + plotW + dx},${padTop - dy} ${padLeft + plotW},${padTop}`}
-            fill="#0A1A30"
+            fill="rgba(24, 24, 27, 0.72)"
           />
           <polygon
             points={`${padLeft},${padTop} ${padLeft + dx},${padTop - dy} ${padLeft + dx},${padTop + plotH - dy} ${padLeft},${padTop + plotH}`}
-            fill="#09182D"
+            fill="rgba(15, 15, 18, 0.8)"
           />
           <polygon
             points={`${padLeft},${padTop + plotH} ${padLeft + dx},${padTop + plotH - dy} ${padLeft + plotW + dx},${padTop + plotH - dy} ${padLeft + plotW},${padTop + plotH}`}
-            fill="#112847"
+            fill="rgba(39, 39, 42, 0.72)"
           />
 
           {ticks.map((tickVal, idx) => {
@@ -177,7 +177,7 @@ export const BarChart3D: React.FC<BarChart3DProps> = ({
                   y1={y}
                   x2={padLeft + dx}
                   y2={y - dy}
-                  stroke="#1E3A5F"
+                  stroke="#3F3F46"
                   strokeWidth={1}
                 />
                 <line
@@ -185,7 +185,7 @@ export const BarChart3D: React.FC<BarChart3DProps> = ({
                   y1={y - dy}
                   x2={padLeft + plotW + dx}
                   y2={y - dy}
-                  stroke="#1E3A5F"
+                  stroke="#3F3F46"
                   strokeDasharray={idx === 0 ? undefined : '3 3'}
                   strokeWidth={1}
                 />
@@ -193,7 +193,7 @@ export const BarChart3D: React.FC<BarChart3DProps> = ({
                   x={padLeft - 8}
                   y={y + 4}
                   textAnchor="end"
-                  fill="#94A3B8"
+                  fill="#A1A1AA"
                   fontSize="10"
                   fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                 >
@@ -228,7 +228,7 @@ export const BarChart3D: React.FC<BarChart3DProps> = ({
                   y={padTop - dy}
                   width={groupW}
                   height={plotH + dy + 22}
-                  fill={isHovered ? 'rgba(148, 163, 184, 0.08)' : 'transparent'}
+                  fill={isHovered ? 'rgba(161, 161, 170, 0.1)' : 'transparent'}
                   rx={4}
                 />
 
@@ -246,8 +246,8 @@ export const BarChart3D: React.FC<BarChart3DProps> = ({
                       <polygon
                         key={s.key}
                         points={`${bx},${byBottom} ${bx + dx},${byBottom - dy} ${bx + barW + dx},${byBottom - dy} ${bx + barW},${byBottom}`}
-                        fill="#1B3558"
-                        opacity={0.5}
+                        fill="#3F3F46"
+                        opacity={0.55}
                       />
                     );
                   }
@@ -298,7 +298,7 @@ export const BarChart3D: React.FC<BarChart3DProps> = ({
       </div>
 
       {/* Hover detail bar */}
-      <div className="mt-2 min-h-[26px] flex flex-wrap items-center justify-between gap-2 px-3 py-1 rounded-lg bg-[#071426] border border-[#1E3A5F] text-xs">
+      <div className="mt-2 min-h-[26px] flex flex-wrap items-center justify-between gap-2 px-3 py-1 rounded-lg bg-black/60 border border-zinc-800/80 text-xs">
         {hoveredIdx !== null && items[hoveredIdx] ? (
           <>
             <span className="font-semibold text-white">
@@ -306,7 +306,7 @@ export const BarChart3D: React.FC<BarChart3DProps> = ({
             </span>
             <div className="flex flex-wrap items-center gap-4">
               {series.map((s) => (
-                <span key={s.key} className="text-slate-300">
+                <span key={s.key} className="text-zinc-300">
                   {s.label}:{' '}
                   <strong className="font-oswald text-sm text-white">
                     {formatTon(items[hoveredIdx].values[s.key] || 0, 1)} {unit}
@@ -316,7 +316,7 @@ export const BarChart3D: React.FC<BarChart3DProps> = ({
             </div>
           </>
         ) : (
-          <span className="text-slate-400">
+          <span className="text-zinc-400">
             Pasa el cursor sobre cualquier barra 3D para inspeccionar el tonelaje exacto.
           </span>
         )}
@@ -501,7 +501,7 @@ export const PieChart3D: React.FC<PieChart3DProps> = ({
             cy={cy + depth + 5}
             rx={rx + 3}
             ry={ry + 3}
-            fill="rgba(3, 9, 20, 0.55)"
+            fill="rgba(9, 9, 11, 0.6)"
           />
 
           {computed.frontWalls.map((seg, wIdx) => {
@@ -512,7 +512,7 @@ export const PieChart3D: React.FC<PieChart3DProps> = ({
                 key={`wall_${seg.sliceIndex}_${wIdx}`}
                 d={buildWallPath(seg, ox, oy)}
                 fill={seg.sideColor}
-                stroke="#071426"
+                stroke="#09090B"
                 strokeWidth={0.7}
                 onMouseEnter={() => setHoveredIdx(seg.sliceIndex)}
                 onMouseLeave={() => setHoveredIdx(null)}
@@ -531,7 +531,7 @@ export const PieChart3D: React.FC<PieChart3DProps> = ({
                 key={`top_${t.index}`}
                 d={buildTopPath(t.startAngle, t.endAngle, ox, oy, t.isFullCircle)}
                 fill={t.slice.topColor}
-                stroke="#071426"
+                stroke="#09090B"
                 strokeWidth={1.1}
                 onMouseEnter={() => setHoveredIdx(t.index)}
                 onMouseLeave={() => setHoveredIdx(null)}
@@ -550,7 +550,7 @@ export const PieChart3D: React.FC<PieChart3DProps> = ({
             const rFactor = t.isFullCircle ? 0 : t.pct < 10 ? 0.7 : 0.6;
             const lx = cx + ox + rx * rFactor * Math.cos(t.midAngle);
             const ly = cy + oy + ry * rFactor * Math.sin(t.midAngle);
-            const textColor = isLightHexColor(t.slice.topColor) ? '#071426' : '#FFFFFF';
+            const textColor = isLightHexColor(t.slice.topColor) ? '#09090B' : '#FFFFFF';
             const labelStr = t.pct >= 10 ? `${t.pct.toFixed(0)}%` : `${t.pct.toFixed(1).replace('.', ',')}%`;
 
             return (
@@ -573,7 +573,7 @@ export const PieChart3D: React.FC<PieChart3DProps> = ({
           })}
         </svg>
 
-        <div className="w-full px-3 py-1 rounded-lg bg-[#071426] border border-[#1E3A5F] text-xs flex items-center justify-between gap-2">
+        <div className="w-full px-3 py-1 rounded-lg bg-black/60 border border-zinc-800/80 text-xs flex items-center justify-between gap-2">
           {hoveredIdx !== null && computed.tops[hoveredIdx] ? (
             <>
               <span className="font-medium text-white truncate">
@@ -586,7 +586,7 @@ export const PieChart3D: React.FC<PieChart3DProps> = ({
             </>
           ) : (
             <>
-              <span className="text-slate-400">Total analizado</span>
+              <span className="text-zinc-400">Total analizado</span>
               <span className="font-oswald text-sm text-white">
                 {formatTon(total, 1)} {unit}
               </span>
@@ -605,8 +605,8 @@ export const PieChart3D: React.FC<PieChart3DProps> = ({
               onMouseLeave={() => setHoveredIdx(null)}
               className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer ${
                 isHovered
-                  ? 'bg-[#173358] border-slate-400'
-                  : 'bg-[#091A31] border-[#1E3A5F]'
+                  ? 'bg-zinc-800/80 border-zinc-500'
+                  : 'bg-zinc-900/70 border-zinc-800/80'
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
@@ -614,13 +614,13 @@ export const PieChart3D: React.FC<PieChart3DProps> = ({
                   className="w-2.5 h-2.5 rounded-sm shrink-0 border border-white/20"
                   style={{ backgroundColor: t.slice.topColor }}
                 />
-                <span className="text-slate-200 truncate font-medium">{t.slice.label}</span>
+                <span className="text-zinc-200 truncate font-medium">{t.slice.label}</span>
               </div>
               <div className="text-right shrink-0">
                 <span className="font-oswald text-sm text-white block leading-none">
                   {formatTon(t.slice.value, 0)}
                 </span>
-                <span className="font-mono text-[10px] text-slate-400">
+                <span className="font-mono text-[10px] text-zinc-400">
                   {formatPct(t.pct, 1)}
                 </span>
               </div>

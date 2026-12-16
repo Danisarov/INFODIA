@@ -749,20 +749,20 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
     preset !== 'auto' || Math.abs(zoomFactor - 1) > 0.05 || Math.abs(panOffset.dLat) > 0.005 || Math.abs(panOffset.dLon) > 0.005;
 
   return (
-    <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-xl overflow-hidden">
+    <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl overflow-hidden">
       {/* Header */}
-      <div className="px-4 sm:px-5 py-3 border-b border-[#1E3A5F] flex flex-wrap items-center justify-between gap-3">
+      <div className="px-4 sm:px-5 py-3 border-b border-zinc-800/80 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <Compass className="w-4 h-4 text-slate-300" />
+            <Compass className="w-4 h-4 text-zinc-300" />
             <h2 className="text-base font-semibold text-white">
               Mapa Diario de Ubicación Flota PAM — Borde Costero Chile ({formatDateEs(report.reportDate)})
             </h2>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <p className="text-xs text-zinc-400 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span>QTH a Latitud/Longitud, millas náuticas de la costa, sector, comuna y región</span>
-            <span className="text-slate-500 hidden sm:inline">•</span>
-            <span className="inline-flex items-center gap-1 text-slate-300">
+            <span className="text-zinc-500 hidden sm:inline">•</span>
+            <span className="inline-flex items-center gap-1 text-zinc-300">
               <Move className="w-3.5 h-3.5" /> Arrastra para desplazar · Rueda o doble clic para zoom
             </span>
           </p>
@@ -788,10 +788,10 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
               }}
               className={`px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${
                 preset === key && !hasPannedOrZoomed
-                  ? 'bg-slate-600 border-slate-400 text-white font-medium'
+                  ? 'bg-zinc-700 border-zinc-400 text-white font-medium'
                   : preset === key
-                  ? 'bg-[#173866] border-slate-400 text-white font-medium'
-                  : 'bg-[#112B4E] border-[#1E3A5F] text-slate-300 hover:bg-[#173866]'
+                  ? 'bg-zinc-800/90 border-zinc-500 text-white font-medium'
+                  : 'bg-zinc-900/75 border-zinc-800 text-zinc-300 hover:bg-zinc-800/85'
               }`}
             >
               {label}
@@ -801,9 +801,9 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
       </div>
 
       {/* Responsive Interactive Map Canvas + Active Vessel Detail Card */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 border-b border-[#1E3A5F]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 border-b border-zinc-800/80">
         <div
-          className={`${isExpanded ? 'lg:col-span-12' : 'lg:col-span-7'} relative bg-[#061324] p-2 sm:p-3 flex`}
+          className={`${isExpanded ? 'lg:col-span-12' : 'lg:col-span-7'} relative bg-black/75 p-2 sm:p-3 flex`}
         >
           <div
             ref={mapBoxRef}
@@ -816,7 +816,7 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
               isExpanded
                 ? 'h-[62vh] min-h-[340px] max-h-[680px]'
                 : 'h-[260px] sm:h-[320px] lg:h-full lg:min-h-[330px] lg:max-h-[58vh]'
-            } rounded-lg overflow-hidden border border-[#1E3A5F] bg-[#051120] touch-none select-none ${
+            } rounded-lg overflow-hidden border border-zinc-800/80 bg-zinc-950 touch-none select-none ${
               isDragging ? 'cursor-grabbing' : 'cursor-grab'
             }`}
           >
@@ -1255,24 +1255,24 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
             {/* Integrated Floating Map Zoom, Pan & Responsive Screen Fit Controls */}
             <div
               data-map-control="true"
-              className="absolute bottom-2.5 right-2.5 flex items-center gap-1 bg-[#071426]/90 backdrop-blur-sm border border-[#1E3A5F] rounded-lg p-1 shadow-lg"
+              className="absolute bottom-2.5 right-2.5 flex items-center gap-1 bg-black/85 backdrop-blur-sm border border-zinc-700/80 rounded-lg p-1 shadow-lg"
             >
               <button
                 type="button"
                 onClick={() => zoomAtNormalizedPoint(0.5, 0.5, 1.35)}
                 title="Acercar mapa"
-                className="p-1.5 rounded bg-[#112B4E] hover:bg-[#1A4073] text-slate-100 transition-colors cursor-pointer"
+                className="p-1.5 rounded bg-zinc-900/90 hover:bg-zinc-800 text-zinc-100 transition-colors cursor-pointer"
               >
                 <ZoomIn className="w-3.5 h-3.5" />
               </button>
-              <span className="px-1.5 font-mono text-xs text-slate-300 min-w-[38px] text-center">
+              <span className="px-1.5 font-mono text-xs text-zinc-300 min-w-[38px] text-center">
                 {zoomFactor.toFixed(1)}×
               </span>
               <button
                 type="button"
                 onClick={() => zoomAtNormalizedPoint(0.5, 0.5, 1 / 1.35)}
                 title="Alejar mapa"
-                className="p-1.5 rounded bg-[#112B4E] hover:bg-[#1A4073] text-slate-100 transition-colors cursor-pointer"
+                className="p-1.5 rounded bg-zinc-900/90 hover:bg-zinc-800 text-zinc-100 transition-colors cursor-pointer"
               >
                 <ZoomOut className="w-3.5 h-3.5" />
               </button>
@@ -1280,7 +1280,7 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
                 type="button"
                 onClick={resetToInfodiaView}
                 title="Ajustar al INFODIA publicado"
-                className="p-1.5 rounded bg-[#112B4E] hover:bg-[#1A4073] text-slate-100 transition-colors cursor-pointer"
+                className="p-1.5 rounded bg-zinc-900/90 hover:bg-zinc-800 text-zinc-100 transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
@@ -1288,7 +1288,7 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
                 type="button"
                 onClick={() => setIsExpanded((v) => !v)}
                 title={isExpanded ? 'Vista compacta' : 'Ampliar al ancho de pantalla'}
-                className="p-1.5 rounded bg-[#112B4E] hover:bg-[#1A4073] text-slate-100 transition-colors cursor-pointer"
+                className="p-1.5 rounded bg-zinc-900/90 hover:bg-zinc-800 text-zinc-100 transition-colors cursor-pointer"
               >
                 {isExpanded ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
               </button>
@@ -1298,16 +1298,16 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
 
         {/* Selected Vessel Detail Panel */}
         <div
-          className={`${isExpanded ? 'lg:col-span-12 border-t border-[#1E3A5F]' : 'lg:col-span-5'} bg-[#0A1B33] p-4 flex flex-col justify-between gap-3`}
+          className={`${isExpanded ? 'lg:col-span-12 border-t border-zinc-800/80' : 'lg:col-span-5'} bg-black/55 p-4 flex flex-col justify-between gap-3`}
         >
           {activeSelection ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] uppercase tracking-wider text-slate-400 font-medium">
+                <span className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
                   Detalle QTH
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs text-slate-300">
+                  <span className="font-mono text-xs text-zinc-300">
                     QTH: {activeSelection.geo.rawQth}
                   </span>
                   {activeSelection.geo.lat !== null && activeSelection.geo.lon !== null && (
@@ -1321,7 +1321,7 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
                         )
                       }
                       title="Centrar mapa en esta nave"
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#112B4E] hover:bg-[#173866] border border-[#1E3A5F] text-[11px] text-slate-200 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-700/80 text-[11px] text-zinc-200 cursor-pointer"
                     >
                       <LocateFixed className="w-3 h-3" />
                       Ubicar
@@ -1336,36 +1336,36 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
                 >
                   {activeSelection.vessel.pam}
                 </span>
-                <span className="text-xs text-slate-300">
+                <span className="text-xs text-zinc-300">
                   Patrón: <strong className="text-white">{activeSelection.vessel.patron || '—'}</strong>
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5 text-xs">
-                <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-lg p-2.5">
-                  <span className="text-slate-400 block text-[11px]">Latitud</span>
+                <div className="bg-zinc-900/70 border border-zinc-800/80 rounded-lg p-2.5">
+                  <span className="text-zinc-400 block text-[11px]">Latitud</span>
                   <span className="font-mono font-semibold text-white mt-0.5 block">
                     {activeSelection.geo.latDms}
                   </span>
-                  <span className="font-mono text-[11px] text-slate-400">
+                  <span className="font-mono text-[11px] text-zinc-400">
                     {activeSelection.geo.latDecimalText}°
                   </span>
                 </div>
-                <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-lg p-2.5">
-                  <span className="text-slate-400 block text-[11px]">Longitud</span>
+                <div className="bg-zinc-900/70 border border-zinc-800/80 rounded-lg p-2.5">
+                  <span className="text-zinc-400 block text-[11px]">Longitud</span>
                   <span className="font-mono font-semibold text-white mt-0.5 block">
                     {activeSelection.geo.lonDms}
                   </span>
-                  <span className="font-mono text-[11px] text-slate-400">
+                  <span className="font-mono text-[11px] text-zinc-400">
                     {activeSelection.geo.lonDecimalText}°
                   </span>
                 </div>
               </div>
 
-              <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-lg p-3 space-y-1.5 text-xs">
+              <div className="bg-zinc-900/70 border border-zinc-800/80 rounded-lg p-3 space-y-1.5 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-400 flex items-center gap-1.5">
-                    <Navigation className="w-3.5 h-3.5 text-slate-300" />
+                  <span className="text-zinc-400 flex items-center gap-1.5">
+                    <Navigation className="w-3.5 h-3.5 text-zinc-300" />
                     Distancia a la costa
                   </span>
                   <span className="font-oswald text-base font-semibold text-white">
@@ -1378,51 +1378,51 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
                 </div>
 
                 {activeSelection.geo.islandReference && (
-                  <div className="text-[11px] text-slate-300 bg-[#112B4E] rounded px-2 py-1">
+                  <div className="text-[11px] text-zinc-300 bg-zinc-800/80 rounded px-2 py-1">
                     Ref. insular: <strong className="text-white">{activeSelection.geo.islandReference}</strong>
                   </div>
                 )}
 
-                <div className="pt-1.5 border-t border-[#183153] space-y-1">
+                <div className="pt-1.5 border-t border-zinc-800/80 space-y-1">
                   <div className="flex justify-between gap-2">
-                    <span className="text-slate-400">Sector:</span>
+                    <span className="text-zinc-400">Sector:</span>
                     <span className="text-white font-medium text-right">{activeSelection.geo.sector}</span>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <span className="text-slate-400">Comuna:</span>
-                    <span className="text-slate-200 text-right">{activeSelection.geo.comuna}</span>
+                    <span className="text-zinc-400">Comuna:</span>
+                    <span className="text-zinc-200 text-right">{activeSelection.geo.comuna}</span>
                   </div>
                   <div className="flex justify-between gap-2">
-                    <span className="text-slate-400">Región:</span>
-                    <span className="text-slate-200 text-right">{activeSelection.geo.region}</span>
+                    <span className="text-zinc-400">Región:</span>
+                    <span className="text-zinc-200 text-right">{activeSelection.geo.region}</span>
                   </div>
                 </div>
               </div>
 
-              <div className="bg-[#0C213D] border border-[#1E3A5F] rounded-lg p-3 text-xs space-y-1">
+              <div className="bg-zinc-900/70 border border-zinc-800/80 rounded-lg p-3 text-xs space-y-1">
                 <div className="flex justify-between gap-2">
-                  <span className="text-slate-400">ETD / Zarpe:</span>
-                  <span className="font-mono text-slate-300">{activeSelection.vessel.etd || '—'}</span>
+                  <span className="text-zinc-400">ETD / Zarpe:</span>
+                  <span className="font-mono text-zinc-300">{activeSelection.vessel.etd || '—'}</span>
                 </div>
-                <div className="pt-1 border-t border-[#183153]">
-                  <span className="text-slate-400 block text-[11px]">Condición INFODIA:</span>
-                  <span className="text-slate-200 mt-0.5 block leading-snug">
+                <div className="pt-1 border-t border-zinc-800/80">
+                  <span className="text-zinc-400 block text-[11px]">Condición INFODIA:</span>
+                  <span className="text-zinc-200 mt-0.5 block leading-snug">
                     {activeSelection.vessel.condicion || '—'}
                   </span>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center text-center text-xs text-slate-400 py-6">
-              <Ship className="w-5 h-5 mb-1.5 text-slate-400" />
+            <div className="flex-1 flex flex-col items-center justify-center text-center text-xs text-zinc-400 py-6">
+              <Ship className="w-5 h-5 mb-1.5 text-zinc-400" />
               Sin naves PAM registradas en este reporte.
             </div>
           )}
 
           {/* Quick Vessel Selector */}
           {fleetGeo.length > 0 && (
-            <div className="pt-2 border-t border-[#183153]">
-              <span className="text-[11px] text-slate-400 block mb-1.5">
+            <div className="pt-2 border-t border-zinc-800/80">
+              <span className="text-[11px] text-zinc-400 block mb-1.5">
                 Seleccionar nave para inspeccionar:
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -1456,7 +1456,7 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-[#1E3A5F] bg-[#112B4E] text-slate-300">
+            <tr className="border-b border-zinc-800/80 bg-zinc-900/75 text-zinc-300">
               <th className="py-2.5 px-3 font-medium">PAM</th>
               <th className="py-2.5 px-3 font-medium">QTH</th>
               <th className="py-2.5 px-3 font-medium">Latitud</th>
@@ -1467,10 +1467,10 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
               <th className="py-2.5 px-3 font-medium">Región</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#183153]">
+          <tbody className="divide-y divide-zinc-800/80">
             {fleetGeo.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-5 px-3 text-center text-slate-400">
+                <td colSpan={8} className="py-5 px-3 text-center text-zinc-400">
                   Sin coordenadas QTH registradas para esta fecha.
                 </td>
               </tr>
@@ -1487,7 +1487,7 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
                       }
                     }}
                     className={`cursor-pointer transition-colors ${
-                      isSelected ? 'bg-[#173866]/70' : 'hover:bg-[#112B4E]/60'
+                      isSelected ? 'bg-zinc-800/75' : 'hover:bg-zinc-900/60'
                     }`}
                   >
                     <td className="py-2 px-3 whitespace-nowrap">
@@ -1498,21 +1498,21 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
                       </span>
                     </td>
                     <td className="py-2 px-3 font-mono text-white whitespace-nowrap">{geo.rawQth}</td>
-                    <td className="py-2 px-3 font-mono text-slate-200 whitespace-nowrap">
+                    <td className="py-2 px-3 font-mono text-zinc-200 whitespace-nowrap">
                       {geo.latDms}
                       {geo.lat !== null && (
-                        <span className="block text-[10.5px] text-slate-400">{geo.latDecimalText}°</span>
+                        <span className="block text-[10.5px] text-zinc-400">{geo.latDecimalText}°</span>
                       )}
                     </td>
-                    <td className="py-2 px-3 font-mono text-slate-200 whitespace-nowrap">
+                    <td className="py-2 px-3 font-mono text-zinc-200 whitespace-nowrap">
                       {geo.lonDms}
                       {geo.lon !== null && (
-                        <span className="block text-[10.5px] text-slate-400">{geo.lonDecimalText}°</span>
+                        <span className="block text-[10.5px] text-zinc-400">{geo.lonDecimalText}°</span>
                       )}
                     </td>
                     <td className="py-2 px-3 text-right whitespace-nowrap">
                       {geo.status === 'port' ? (
-                        <span className="inline-flex items-center gap-1 font-medium text-slate-300">
+                        <span className="inline-flex items-center gap-1 font-medium text-zinc-300">
                           <Anchor className="w-3.5 h-3.5" />
                           En puerto
                         </span>
@@ -1521,7 +1521,7 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
                           <span className="font-oswald text-sm font-semibold text-white">
                             {geo.distanceNm.toFixed(1)} mn
                           </span>
-                          <span className="block text-[10.5px] text-slate-400">
+                          <span className="block text-[10.5px] text-zinc-400">
                             {(geo.distanceNm * 1.852).toFixed(1)} km costa
                           </span>
                         </div>
@@ -1529,21 +1529,21 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
                         '—'
                       )}
                     </td>
-                    <td className="py-2 px-3 text-slate-200 min-w-[160px]">
+                    <td className="py-2 px-3 text-zinc-200 min-w-[160px]">
                       <div className="flex items-start gap-1.5">
-                        <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
+                        <MapPin className="w-3.5 h-3.5 text-zinc-400 shrink-0 mt-0.5" />
                         <div>
                           <span>{geo.sector}</span>
                           {geo.islandReference && (
-                            <span className="block text-[10.5px] text-slate-400">
+                            <span className="block text-[10.5px] text-zinc-400">
                               {geo.islandReference}
                             </span>
                           )}
                         </div>
                       </div>
                     </td>
-                    <td className="py-2 px-3 text-slate-300 whitespace-nowrap">{geo.comuna}</td>
-                    <td className="py-2 px-3 text-slate-300 whitespace-nowrap">{geo.region}</td>
+                    <td className="py-2 px-3 text-zinc-300 whitespace-nowrap">{geo.comuna}</td>
+                    <td className="py-2 px-3 text-zinc-300 whitespace-nowrap">{geo.region}</td>
                   </tr>
                 );
               })

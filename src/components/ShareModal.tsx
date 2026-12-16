@@ -159,11 +159,11 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#040B16]/80 p-4">
-      <div className="w-full max-w-xl bg-[#0C213D] border border-[#1E3A5F] rounded-xl overflow-hidden max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#1E3A5F] shrink-0">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+      <div className="w-full max-w-xl bg-zinc-950/92 backdrop-blur-md border border-zinc-800/90 rounded-xl overflow-hidden max-h-[90vh] flex flex-col">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800/80 shrink-0">
           <div className="flex items-center gap-2.5">
-            <Settings className="w-4 h-4 text-slate-300" />
+            <Settings className="w-4 h-4 text-zinc-300" />
             <h2 className="text-base font-semibold text-white">
               Configuración
             </h2>
@@ -171,7 +171,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 text-slate-400 hover:text-white cursor-pointer"
+            className="p-1 text-zinc-400 hover:text-white cursor-pointer"
             aria-label="Cerrar"
           >
             <X className="w-5 h-5" />
@@ -183,7 +183,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Globe className="w-4 h-4 text-slate-300" />
+                <Globe className="w-4 h-4 text-zinc-300" />
                 <h3 className="text-sm font-semibold text-white">
                   Publicar en Google Sites (Acceso para visitantes)
                 </h3>
@@ -191,29 +191,29 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               <span
                 className={`px-2 py-0.5 rounded text-[11px] font-medium border ${
                   isPublic
-                    ? 'bg-slate-600 text-white border-slate-400'
-                    : 'bg-[#112B4E] text-slate-300 border-[#1E3A5F]'
+                    ? 'bg-zinc-700 text-white border-zinc-500'
+                    : 'bg-zinc-900/80 text-zinc-300 border-zinc-800'
                 }`}
               >
                 {isPublic ? 'Público · Solo lectura' : 'Privado'}
               </span>
             </div>
 
-            <p className="mt-1.5 text-xs text-slate-400 leading-relaxed">
-              Activa el acceso abierto de solo lectura para que cualquier persona con acceso a tu página de <strong className="text-slate-200">Google Sites</strong> pueda ver el dashboard, gráficos y tablas sin iniciar sesión. Solo tú o editores autorizados pueden subir o eliminar archivos.
+            <p className="mt-1.5 text-xs text-zinc-400 leading-relaxed">
+              Activa el acceso abierto de solo lectura para que cualquier persona con acceso a tu página de <strong className="text-zinc-200">Google Sites</strong> pueda ver el dashboard, gráficos y tablas sin iniciar sesión. Solo tú o editores autorizados pueden subir o eliminar archivos.
             </p>
 
             {!hasValidPublicHost && (
-              <div className="mt-3 p-3 rounded-lg bg-[#091A31] border border-amber-600/50 text-xs text-slate-200 space-y-1.5 leading-relaxed">
+              <div className="mt-3 p-3 rounded-lg bg-zinc-900/75 border border-amber-600/50 text-xs text-zinc-200 space-y-1.5 leading-relaxed">
                 <div className="flex items-center gap-1.5 font-semibold text-amber-300">
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                   Por qué este enlace temporal se ve en blanco en Google Sites
                 </div>
-                <p className="text-slate-300">
-                  Los enlaces temporales de vista previa (<code className="text-slate-100">ais-pre-</code>) exigen autenticación de Google que bloquea los marcos en Google Sites.
+                <p className="text-zinc-300">
+                  Los enlaces temporales de vista previa (<code className="text-zinc-100">ais-pre-</code>) exigen autenticación de Google que bloquea los marcos en Google Sites.
                 </p>
-                <p className="text-slate-300">
-                  <strong className="text-white">Solución gratuita (GitHub Pages):</strong> cambia la visibilidad de tu repositorio en GitHub a <strong className="text-white">Público (Public)</strong> (GitHub Pages es gratis en repos públicos; solo cobra suscripción en repos privados), activa <strong className="text-white">Settings → Pages → Source: GitHub Actions</strong> y pega aquí tu URL pública (ej. <code className="text-slate-100">https://usuario.github.io/mi-repo</code>).
+                <p className="text-zinc-300">
+                  <strong className="text-white">Solución gratuita (GitHub Pages):</strong> cambia la visibilidad de tu repositorio en GitHub a <strong className="text-white">Público (Public)</strong> (GitHub Pages es gratis en repos públicos; solo cobra suscripción en repos privados), activa <strong className="text-white">Settings → Pages → Source: GitHub Actions</strong> y pega aquí tu URL pública (ej. <code className="text-zinc-100">https://usuario.github.io/mi-repo</code>).
                 </p>
               </div>
             )}
@@ -226,8 +226,8 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                   onClick={handleTogglePublic}
                   className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
                     isPublic
-                      ? 'bg-[#112B4E] border-[#1E3A5F] text-slate-200 hover:bg-[#173866]'
-                      : 'bg-slate-600 border-slate-500/60 text-white hover:bg-slate-500'
+                      ? 'bg-zinc-900/80 border-zinc-700/80 text-zinc-200 hover:bg-zinc-800'
+                      : 'bg-zinc-800 border-zinc-600/70 text-white hover:bg-zinc-700'
                   }`}
                 >
                   <Globe className="w-3.5 h-3.5" />
@@ -241,7 +241,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
             )}
 
             <div className="mt-3 space-y-1.5">
-              <label className="block text-[11px] font-medium text-slate-300">
+              <label className="block text-[11px] font-medium text-zinc-300">
                 URL pública donde alojaste la app (GitHub Pages / Firebase Hosting)
               </label>
               <input
@@ -249,11 +249,11 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 value={customSiteBase}
                 onChange={(e) => handleCustomBaseChange(e.target.value)}
                 placeholder={isAiStudioHost ? 'https://tu-usuario.github.io/tu-repositorio' : currentAppBase}
-                className="w-full px-3 py-2 text-xs font-mono bg-[#071426] border border-[#1E3A5F] rounded-lg text-white placeholder:text-slate-500 focus:outline-none focus:border-slate-400"
+                className="w-full px-3 py-2 text-xs font-mono bg-black/70 border border-zinc-800 rounded-lg text-white placeholder:text-zinc-500 focus:outline-none focus:border-zinc-500"
               />
             </div>
 
-            <div className="mt-2.5 p-2.5 bg-[#071426] border border-[#1E3A5F] rounded-lg text-[11px] font-mono text-slate-300 break-all">
+            <div className="mt-2.5 p-2.5 bg-black/70 border border-zinc-800 rounded-lg text-[11px] font-mono text-zinc-300 break-all">
               {sitesTargetUrl}
             </div>
 
@@ -261,12 +261,12 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               <button
                 type="button"
                 onClick={handleCopySitesUrl}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#1E3A5F] bg-[#112B4E] text-xs font-medium text-slate-100 rounded-lg hover:bg-[#173866] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-zinc-700/80 bg-zinc-900/80 text-xs font-medium text-zinc-100 rounded-lg hover:bg-zinc-800 cursor-pointer"
               >
                 {copiedSitesUrl ? (
                   <Check className="w-3.5 h-3.5 text-emerald-400" />
                 ) : (
-                  <Copy className="w-3.5 h-3.5 text-slate-300" />
+                  <Copy className="w-3.5 h-3.5 text-zinc-300" />
                 )}
                 {copiedSitesUrl ? 'URL copiada' : 'Copiar URL para Google Sites'}
               </button>
@@ -274,12 +274,12 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               <button
                 type="button"
                 onClick={handleCopyIframe}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#1E3A5F] bg-[#112B4E] text-xs font-medium text-slate-100 rounded-lg hover:bg-[#173866] cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-zinc-700/80 bg-zinc-900/80 text-xs font-medium text-zinc-100 rounded-lg hover:bg-zinc-800 cursor-pointer"
               >
                 {copiedIframe ? (
                   <Check className="w-3.5 h-3.5 text-emerald-400" />
                 ) : (
-                  <Code2 className="w-3.5 h-3.5 text-slate-300" />
+                  <Code2 className="w-3.5 h-3.5 text-zinc-300" />
                 )}
                 {copiedIframe ? 'Código iframe copiado' : 'Copiar código iframe'}
               </button>
@@ -288,23 +288,23 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 
           {/* Authenticated Invite Link Section */}
           {isOwner && (
-            <div className="border-t border-[#1E3A5F] pt-5">
+            <div className="border-t border-zinc-800/80 pt-5">
               <h3 className="text-sm font-semibold text-white">
                 Invitación para editores o acceso privado
               </h3>
-              <p className="mt-1 text-xs text-slate-400">
+              <p className="mt-1 text-xs text-zinc-400">
                 Genera un enlace con permisos de edición para colaboradores que subirán archivos INFODIA con su cuenta Google.
               </p>
 
               <div className="mt-3 space-y-3">
-                <div className="flex items-center gap-2 p-1 bg-[#112B4E] rounded-lg w-fit">
+                <div className="flex items-center gap-2 p-1 bg-zinc-900/80 border border-zinc-800 rounded-lg w-fit">
                   <button
                     type="button"
                     onClick={() => setRole('viewer')}
                     className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                       role === 'viewer'
-                        ? 'bg-slate-600 text-white'
-                        : 'text-slate-300 hover:text-white'
+                        ? 'bg-zinc-700 text-white'
+                        : 'text-zinc-300 hover:text-white'
                     }`}
                   >
                     Solo lectura
@@ -314,8 +314,8 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                     onClick={() => setRole('editor')}
                     className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                       role === 'editor'
-                        ? 'bg-slate-600 text-white'
-                        : 'text-slate-300 hover:text-white'
+                        ? 'bg-zinc-700 text-white'
+                        : 'text-zinc-300 hover:text-white'
                     }`}
                   >
                     Editor (puede subir INFODIA)
@@ -326,7 +326,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                   type="button"
                   disabled={loading}
                   onClick={handleGenerateLink}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-slate-600 border border-slate-500/60 text-white text-xs font-medium rounded-lg hover:bg-slate-500 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-zinc-800 border border-zinc-600/70 text-white text-xs font-medium rounded-lg hover:bg-zinc-700 transition-colors cursor-pointer"
                 >
                   {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   {loading
@@ -337,7 +337,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 </button>
 
                 {shareUrl && (
-                  <div className="p-2.5 bg-[#071426] border border-[#1E3A5F] rounded-lg text-xs font-mono text-slate-300 break-all">
+                  <div className="p-2.5 bg-black/70 border border-zinc-800 rounded-lg text-xs font-mono text-zinc-300 break-all">
                     {shareUrl}
                   </div>
                 )}
@@ -347,11 +347,11 @@ export const ShareModal: React.FC<ShareModalProps> = ({
             </div>
           )}
 
-          <div className="border-t border-[#1E3A5F] pt-5">
+          <div className="border-t border-zinc-800/80 pt-5">
             <h3 className="text-sm font-semibold text-white">
               Exportación de datos acumulados
             </h3>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-zinc-400">
               Descarga el consolidado filtrado ({filteredReports.length} reportes) o imprime una vista ejecutiva.
             </p>
             <div className="mt-3 flex flex-wrap gap-3">
@@ -359,7 +359,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 type="button"
                 disabled={filteredReports.length === 0}
                 onClick={() => exportReportsToExcel(filteredReports)}
-                className="inline-flex items-center gap-2 px-3.5 py-2 border border-[#1E3A5F] bg-[#112B4E] text-xs font-medium text-slate-100 rounded-lg hover:bg-[#173866] disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-2 px-3.5 py-2 border border-zinc-700/80 bg-zinc-900/80 text-xs font-medium text-zinc-100 rounded-lg hover:bg-zinc-800 disabled:opacity-50 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5 text-emerald-400" />
                 Exportar Excel (.xlsx)
@@ -367,18 +367,18 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-2 px-3.5 py-2 border border-[#1E3A5F] bg-[#112B4E] text-xs font-medium text-slate-100 rounded-lg hover:bg-[#173866] cursor-pointer"
+                className="inline-flex items-center gap-2 px-3.5 py-2 border border-zinc-700/80 bg-zinc-900/80 text-xs font-medium text-zinc-100 rounded-lg hover:bg-zinc-800 cursor-pointer"
               >
-                <Printer className="w-3.5 h-3.5 text-slate-300" />
+                <Printer className="w-3.5 h-3.5 text-zinc-300" />
                 Imprimir / Guardar PDF
               </button>
               {!isEmbedded && isInstallable && !isInstalled && (
                 <button
                   type="button"
                   onClick={() => install()}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 border border-[#1E3A5F] bg-[#112B4E] text-xs font-medium text-slate-100 rounded-lg hover:bg-[#173866] cursor-pointer"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 border border-zinc-700/80 bg-zinc-900/80 text-xs font-medium text-zinc-100 rounded-lg hover:bg-zinc-800 cursor-pointer"
                 >
-                  <MonitorDown className="w-3.5 h-3.5 text-slate-300" />
+                  <MonitorDown className="w-3.5 h-3.5 text-zinc-300" />
                   Instalar en PC
                 </button>
               )}
