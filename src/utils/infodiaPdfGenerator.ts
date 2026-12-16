@@ -471,8 +471,8 @@ export function generateInfodiaPdfBytes(
   doc.rect(0, 0, pageWidth, headerH, 'F');
 
   // Smooth horizontal gradient starting from PURE WHITE (#FFFFFF) behind the ALIMAR emblem
-  const solidWhiteEnd = 24;
-  const fadeEnd = 61;
+  const solidWhiteEnd = 30;
+  const fadeEnd = 65;
   doc.setFillColor(255, 255, 255);
   doc.rect(0, 0, solidWhiteEnd, headerH, 'F');
   const fadeSteps = 76;
@@ -486,12 +486,12 @@ export function generateInfodiaPdfBytes(
     doc.rect(solidWhiteEnd + s * stepW, 0, stepW + 0.25, headerH, 'F');
   }
 
-  const textStartX = 62;
+  const textStartX = 66;
   if (alimarLogo) {
     try {
       const props = doc.getImageProperties(alimarLogo);
-      const maxW = 22;
-      const maxH = 13.5;
+      const maxW = 23;
+      const maxH = 13.8;
       const ratio = props.width && props.height ? props.width / props.height : 1.97;
       let drawW = maxW;
       let drawH = drawW / ratio;
@@ -499,7 +499,7 @@ export function generateInfodiaPdfBytes(
         drawH = maxH;
         drawW = drawH * ratio;
       }
-      const imgX = 9 + (maxW - drawW) / 2;
+      const imgX = 7 + (maxW - drawW) / 2;
       const imgY = (headerH - drawH) / 2;
       doc.addImage(alimarLogo, 'PNG', imgX, imgY, drawW, drawH);
     } catch {
@@ -509,7 +509,7 @@ export function generateInfodiaPdfBytes(
     doc.setTextColor(...darkCharcoal);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.5);
-    doc.text('ALIMAR S.A.', 20, 11, { align: 'center' });
+    doc.text('ALIMAR S.A.', 18.5, 11, { align: 'center' });
   }
 
   doc.setTextColor(255, 255, 255);
@@ -776,10 +776,32 @@ export function generateInfodiaPdfBytes(
   doc.addPage('letter', 'landscape');
   doc.setFillColor(...darkCharcoal);
   doc.rect(0, 0, pageWidth, 10.5, 'F');
+
+  const alimarWhiteLogo = options?.brandLogos?.alimar_white || null;
+  let page2TitleX = 10;
+  if (alimarWhiteLogo) {
+    try {
+      const props = doc.getImageProperties(alimarWhiteLogo);
+      const maxW = 13.5;
+      const maxH = 7.2;
+      const ratio = props.width && props.height ? props.width / props.height : 1.97;
+      let drawW = maxW;
+      let drawH = drawW / ratio;
+      if (drawH > maxH) {
+        drawH = maxH;
+        drawW = drawH * ratio;
+      }
+      doc.addImage(alimarWhiteLogo, 'PNG', 10, (10.5 - drawH) / 2, drawW, drawH);
+      page2TitleX = 10 + drawW + 3.5;
+    } catch {
+      // ignore logo error
+    }
+  }
+
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
-  doc.text(`INFODIA ${formatDateEs(report.reportDate)} — Resumen Anual y Situación Flota Otras Pesqueras`, 10, 7);
+  doc.text(`INFODIA ${formatDateEs(report.reportDate)} — Resumen Anual y Situación Flota Otras Pesqueras`, page2TitleX, 7);
   doc.setFontSize(8.2);
   doc.text(folioLabel, pageWidth - 10, 7, { align: 'right' });
 

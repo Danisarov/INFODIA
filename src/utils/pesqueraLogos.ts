@@ -8,7 +8,8 @@ export interface CompanyLogoMeta {
   vessels: string[];
 }
 
-export const ALIMAR_LOGO_SRC = './assets/logos/alimar.png';
+export const ALIMAR_LOGO_SRC = './assets/logos/alimar_emblem.png';
+export const ALIMAR_WHITE_LOGO_SRC = './assets/logos/alimar_white_emblem.png';
 
 export const PESQUERA_COMPANIES: CompanyLogoMeta[] = [
   {
@@ -184,6 +185,7 @@ export function groupThirdPartyFleet(
 export async function preloadAllBrandLogos(): Promise<Record<string, string>> {
   const entries: Array<[string, string]> = [
     ['alimar', ALIMAR_LOGO_SRC],
+    ['alimar_white', ALIMAR_WHITE_LOGO_SRC],
     ...PESQUERA_COMPANIES.map((c): [string, string] => [c.key, c.logoSrc]),
   ];
 
@@ -192,7 +194,7 @@ export async function preloadAllBrandLogos(): Promise<Record<string, string>> {
   await Promise.all(
     entries.map(async ([key, url]) => {
       try {
-        const res = await fetch(url);
+        const res = await fetch(url, { cache: 'no-store' });
         if (!res.ok) return;
         const blob = await res.blob();
         const dataUrl = await new Promise<string | null>((resolve) => {

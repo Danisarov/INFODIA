@@ -275,7 +275,7 @@ export default function App() {
             className="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 font-display"
           >
             <img
-              src="./assets/logos/alimar_white.png"
+              src="./assets/logos/alimar_white_emblem.png"
               alt="ALIMAR"
               className="h-6 w-auto object-contain shrink-0"
               referrerPolicy="no-referrer"
