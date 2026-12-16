@@ -657,7 +657,7 @@ export function parseInfodiaGrid(
   if (corsarioCell) {
     const fc = corsarioCell.c;
     let currentEmpresa = 'TERCEROS';
-    const knownEmpresas = ['camanchaca', 'landes', 'blumar', 'lota protein', 'orizon', 'foodcorp', 'pacificblu', 'alimar', 'pelicano'];
+    const knownEmpresas = ['camanchaca', 'landes', 'blumar', 'litoral', 'orizon', 'lota protein', 'foodcorp', 'lazaro', 'pacificblu', 'alimar', 'pelicano'];
     for (let r = Math.max(0, corsarioCell.r - 2); r < Math.min(corsarioCell.r + 45, grid.length); r++) {
       for (let lc = Math.max(0, fc - 4); lc < fc; lc++) {
         const leftLabel = cellText(getCell(r, lc));
@@ -679,7 +679,7 @@ export function parseInfodiaGrid(
       }
       if (estado || cit) {
         flotaTerceros.push({
-          empresa: currentEmpresa,
+          empresa: inferThirdPartyCompany(barco, currentEmpresa),
           barco,
           estadoPuerto: estado,
           citOFecha: cit,
@@ -1318,7 +1318,7 @@ export async function tryParseInfodiaPdfWithPdfJs(
       .sort((a, b) => b.y - a.y);
 
     let currentEmpresa = 'TERCEROS';
-    const knownEmpresas = ['camanchaca', 'landes', 'blumar', 'lota protein', 'orizon', 'foodcorp', 'pacificblu', 'alimar'];
+    const knownEmpresas = ['camanchaca', 'landes', 'blumar', 'litoral', 'orizon', 'lota protein', 'foodcorp', 'lazaro', 'pacificblu', 'alimar'];
 
     for (const r of fleetRows) {
       const empSpan = r.spans.find((s) => s.x >= fcX - 45 && s.x < fcX - 10 && !isNumericToken(s.str));
@@ -1334,7 +1334,7 @@ export async function tryParseInfodiaPdfWithPdfJs(
 
       if (estadoSpan || citSpans.length) {
         flotaTerceros.push({
-          empresa: currentEmpresa,
+          empresa: inferThirdPartyCompany(barcoSpan.str, currentEmpresa),
           barco: barcoSpan.str,
           estadoPuerto: estadoSpan?.str || '',
           citOFecha: citSpans.map((c) => c.str).join(' ').trim(),
@@ -1496,12 +1496,16 @@ export function normalizeInfodiaReport(
     : [];
 
   const flotaTerceros = Array.isArray(raw.flotaTerceros)
-    ? raw.flotaTerceros.slice(0, 100).map((r: Record<string, unknown>) => ({
-        empresa: safeStr(r?.empresa, 60),
-        barco: safeStr(r?.barco, 60),
-        estadoPuerto: safeStr(r?.estadoPuerto, 40),
-        citOFecha: safeStr(r?.citOFecha, 60),
-      }))
+    ? raw.flotaTerceros.slice(0, 100).map((r: Record<string, unknown>) => {
+        const barco = safeStr(r?.barco, 60);
+        const rawEmpresa = safeStr(r?.empresa, 60);
+        return {
+          empresa: inferThirdPartyCompany(barco, rawEmpresa),
+          barco,
+          estadoPuerto: safeStr(r?.estadoPuerto, 40),
+          citOFecha: safeStr(r?.citOFecha, 60),
+        };
+      })
     : [];
 
   const resumenAnual = Array.isArray(raw.resumenAnual)
@@ -1605,3 +1609,27 @@ export function normalizeInfodiaReport(
     resumenAnual,
   };
 }
+
+const VESSEL_TO_PESQUERA: Array<{ company: string; vessels: string[] }> = [
+  { company: 'CAMANCHACA', vessels: ['CORSARIO', 'BUCANERO', 'MARIA JOSE', 'PELICANO', 'PEHUENCO', 'ALBIMER'] },
+  { company: 'LANDES', vessels: ['DON BORIS', 'CORAL', 'DON TITO'] },
+  { company: 'BLUMAR', vessels: ['ERIKA', 'DON ALFONSO', 'COBRA', 'DON EDMUNDO', 'YELCHO', 'RAPA NUI'] },
+  { company: 'LITORAL', vessels: ['TOYITA', 'JAVIER'] },
+  { company: 'ORIZON', vessels: ['SAN JOSE', 'VENTISQUERO', 'DON JULIO', 'LONCO', 'LIDER', 'CENTINELA I', 'CENTINELA', 'PIONERO I', 'PIONERO', 'VESTERVEG'] },
+  { company: 'LOTA PROTEIN', vessels: ['STA MARIA', 'SANTA MARIA'] },
+  { company: 'FOODCORP', vessels: ['CAZADOR', 'ALF', 'RUTH', 'TALBOR'] },
+  { company: 'LAZARO', vessels: ['GUANAYE 2', 'GUANAYE II', 'GUANAYE'] },
+];
+
+function inferThirdPartyCompany(barco: string, fallbackEmpresa: string): string {
+  const bNorm = stripAccents(barco).replace(/[.\-_]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+  if (bNorm) {
+    for (const entry of VESSEL_TO_PESQUERA) {
+      if (entry.vessels.some((v) => bNorm === v || bNorm.includes(v) || v.includes(bNorm))) {
+        return entry.company;
+      }
+    }
+  }
+  return fallbackEmpresa || 'TERCEROS';
+}
+

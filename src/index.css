@@ -30,7 +30,13 @@
 }
 
 @media print {
-  body {
+  @page {
+    size: letter landscape;
+    margin: 0mm;
+  }
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
     background-color: #ffffff !important;
     color: #0f172a !important;
   }

@@ -641,6 +641,7 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
         open={pdfOpen}
         workspaceId={workspaceId}
         report={targetReport}
+        allReports={allReports}
         onClose={() => setPdfOpen(false)}
       />
     </div>

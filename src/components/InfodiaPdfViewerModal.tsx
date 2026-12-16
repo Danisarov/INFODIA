@@ -21,11 +21,18 @@ import {
   generateInfodiaPdfBytes,
 } from '../utils/infodiaPdfGenerator';
 import { exportReportsToExcel, formatDateEs } from '../utils/formatters';
+import { computeInfodiaFolioCode, formatInfodiaFolioLabel } from '../utils/folio';
+import { preloadAllBrandLogos } from '../utils/pesqueraLogos';
+import {
+  printCanvasElementsBorderless,
+  printPdfBytesBorderless,
+} from '../utils/printPdfDocument';
 
 interface InfodiaPdfViewerModalProps {
   open: boolean;
   workspaceId: string;
   report: InfodiaReportDoc | null;
+  allReports?: InfodiaReportDoc[];
   onClose: () => void;
   onOpenInDashboard?: (reportId: string) => void;
 }
@@ -38,13 +45,16 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
   open,
   workspaceId,
   report,
+  allReports,
   onClose,
   onOpenInDashboard,
 }) => {
   const [loading, setLoading] = useState(false);
   const [rendering, setRendering] = useState(false);
+  const [printing, setPrinting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [originalFile, setOriginalFile] = useState<InfodiaReportFileDoc | null>(null);
+  const [brandLogos, setBrandLogos] = useState<Record<string, string>>({});
   const [viewMode, setViewMode] = useState<'auto' | 'generated'>('auto');
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
   const [wheelMode, setWheelMode] = useState<'zoom' | 'scroll'>('zoom');
@@ -71,6 +81,16 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
   useEffect(() => {
     zoomRef.current = zoom;
   }, [zoom]);
+
+  useEffect(() => {
+    let cancelled = false;
+    preloadAllBrandLogos().then((logos) => {
+      if (!cancelled) setBrandLogos(logos);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Load original stored file if present
   useEffect(() => {
@@ -108,6 +128,16 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
     };
   }, [open, report, workspaceId]);
 
+  const folioCode = useMemo(
+    () => (report ? computeInfodiaFolioCode(report, allReports) : ''),
+    [report, allReports]
+  );
+
+  const folioLabel = useMemo(
+    () => (report ? formatInfodiaFolioLabel(report, allReports) : ''),
+    [report, allReports]
+  );
+
   const activePdfPayload = useMemo(() => {
     if (!report) return null;
 
@@ -126,10 +156,14 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
 
     return {
       isOriginalPdf: false,
-      fileName: `INFODIA_${report.reportDate}.pdf`,
-      bytes: generateInfodiaPdfBytes(report),
+      fileName: `INFODIA_${folioCode || report.reportDate}_${report.reportDate}.pdf`,
+      bytes: generateInfodiaPdfBytes(report, {
+        alimarLogoDataUrl: brandLogos.alimar || null,
+        brandLogos,
+        allReports,
+      }),
     };
-  }, [report, originalFile, viewMode]);
+  }, [report, originalFile, viewMode, brandLogos, allReports, folioCode]);
 
   // Apply zoom smoothly to already-rendered page wrappers without re-parsing PDF
   const applyZoomToPages = (targetZoom: number) => {
@@ -281,6 +315,29 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
     downloadBinaryFile(bytes, originalFile.fileName, originalFile.mimeType);
   };
 
+  const handlePrintDocumentOnly = async () => {
+    if (!activePdfPayload || printing) return;
+    setPrinting(true);
+    try {
+      const renderedCanvases = Array.from(
+        canvasContainerRef.current?.querySelectorAll('canvas') || []
+      );
+      if (renderedCanvases.length > 0 && !rendering) {
+        await printCanvasElementsBorderless(
+          renderedCanvases,
+          `INFODIA_${folioCode || report.reportDate}`
+        );
+      } else {
+        await printPdfBytesBorderless(
+          activePdfPayload.bytes,
+          `INFODIA_${folioCode || report.reportDate}`
+        );
+      }
+    } finally {
+      setPrinting(false);
+    }
+  };
+
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.button !== 0 || !scrollContainerRef.current) return;
     panStateRef.current = {
@@ -314,15 +371,18 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
         {/* Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-[#1E3A5F] bg-[#0A1B33] shrink-0">
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <FileText className="w-4 h-4 text-rose-400 shrink-0" />
               <h2 className="text-sm sm:text-base font-semibold text-white truncate">
                 Visualizador PDF · INFODIA {formatDateEs(report.reportDate)}
               </h2>
+              <span className="px-2 py-0.5 text-[11px] font-mono font-semibold rounded bg-zinc-800 border border-zinc-600 text-zinc-100">
+                {folioLabel}
+              </span>
               <span className="hidden sm:inline-block px-2 py-0.5 text-[11px] rounded bg-[#112B4E] border border-[#1E3A5F] text-slate-300">
                 {activePdfPayload?.isOriginalPdf
                   ? 'PDF Original Publicado'
-                  : 'Documento PDF Generado'}
+                  : 'Resumen Horizontal (Máx. 3 págs.)'}
               </span>
             </div>
             <p className="text-[11px] text-slate-400 truncate mt-0.5">
@@ -449,11 +509,17 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
 
             <button
               type="button"
-              onClick={() => window.print()}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#112B4E] border border-[#1E3A5F] text-slate-100 hover:bg-[#173866] cursor-pointer"
+              onClick={handlePrintDocumentOnly}
+              disabled={!activePdfPayload || printing}
+              title="Imprimir solo el documento completo sin bordes (horizontal, máx. 3 páginas)"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-700 border border-zinc-500 text-white font-medium hover:bg-zinc-600 disabled:opacity-50 cursor-pointer"
             >
-              <Printer className="w-3.5 h-3.5 text-slate-300" />
-              Imprimir
+              {printing ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-200" />
+              ) : (
+                <Printer className="w-3.5 h-3.5 text-zinc-200" />
+              )}
+              {printing ? 'Preparando...' : 'Imprimir'}
             </button>
           </div>
         </div>

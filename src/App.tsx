@@ -4,7 +4,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  FileText,
   LogIn,
   LogOut,
   Plus,
@@ -22,11 +21,9 @@ import {
   loginWithGoogle,
   logoutUser,
   removeInfodiaReport,
-  saveInfodiaReport,
   subscribeAuth,
   subscribeWorkspaceReports,
 } from './lib/firebase';
-import { SAMPLE_INFODIA_2026_12_13 } from './data/sampleInfodia';
 import { DashboardOverview } from './components/DashboardOverview';
 import { AnnualGlobalView } from './components/AnnualGlobalView';
 import { HistoricalArchiveView } from './components/HistoricalArchiveView';
@@ -60,7 +57,6 @@ export default function App() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
-  const [loadingSample, setLoadingSample] = useState(false);
 
   // Throw Firestore listener errors inside render so ErrorBoundary surfaces them
   if (asyncError) {
@@ -227,20 +223,6 @@ export default function App() {
       }
     } finally {
       setSigningIn(false);
-    }
-  };
-
-  const handleLoadSample = async () => {
-    if (!activeWorkspace || !user) return;
-    setLoadingSample(true);
-    try {
-      await saveInfodiaReport(activeWorkspace.workspaceId, SAMPLE_INFODIA_2026_12_13, user);
-      setSelectedYear('all');
-      setSelectedMonth('all');
-      setSelectedReportId(SAMPLE_INFODIA_2026_12_13.reportId);
-      setFocusToday(SAMPLE_INFODIA_2026_12_13.reportDate === todayIso);
-    } finally {
-      setLoadingSample(false);
     }
   };
 
@@ -717,15 +699,6 @@ export default function App() {
                     <Upload className="w-3.5 h-3.5" />
                     Subir PDF o Excel INFODIA
                   </button>
-                  <button
-                    type="button"
-                    disabled={loadingSample}
-                    onClick={handleLoadSample}
-                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-slate-100 bg-[#112B4E] border border-[#1E3A5F] rounded-lg hover:bg-[#173866] transition-colors cursor-pointer"
-                  >
-                    <FileText className="w-3.5 h-3.5 text-slate-300" />
-                    {loadingSample ? 'Cargando...' : 'Cargar INFODIA de muestra (13-12-2026)'}
-                  </button>
                 </div>
               </div>
             )}
@@ -741,25 +714,14 @@ export default function App() {
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               {canEdit && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => setUploadOpen(true)}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-slate-600 border border-slate-500/60 rounded-lg hover:bg-slate-500 transition-colors cursor-pointer"
-                  >
-                    <Upload className="w-4 h-4" />
-                    Subir PDF o Excel INFODIA
-                  </button>
-                  <button
-                    type="button"
-                    disabled={loadingSample}
-                    onClick={handleLoadSample}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium text-slate-100 bg-[#112B4E] border border-[#1E3A5F] rounded-lg hover:bg-[#173866] transition-colors cursor-pointer"
-                  >
-                    <FileText className="w-4 h-4 text-slate-300" />
-                    {loadingSample ? 'Cargando...' : 'Cargar INFODIA de muestra (13-12-2026)'}
-                  </button>
-                </>
+                <button
+                  type="button"
+                  onClick={() => setUploadOpen(true)}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-slate-600 border border-slate-500/60 rounded-lg hover:bg-slate-500 transition-colors cursor-pointer"
+                >
+                  <Upload className="w-4 h-4" />
+                  Subir PDF o Excel INFODIA
+                </button>
               )}
             </div>
           </div>
@@ -793,6 +755,7 @@ export default function App() {
               <HistoricalArchiveView
                 workspaceId={activeWsId}
                 reports={filteredReports}
+                allReports={reports}
                 activeReportId={activeReport.reportId}
                 canEdit={canEdit}
                 onSelectReport={handleSelectHistoricalReport}

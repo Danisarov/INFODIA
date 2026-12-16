@@ -2,7 +2,6 @@ import React, { useRef, useState } from 'react';
 import { CheckCircle2, FileSpreadsheet, FileText, Loader2, Upload, X, AlertCircle } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { InfodiaReportPayload } from '../types/infodia';
-import { SAMPLE_INFODIA_2026_12_13 } from '../data/sampleInfodia';
 import { saveInfodiaReport, saveInfodiaReportFile } from '../lib/firebase';
 import { parseInfodiaFileInBrowser } from '../utils/infodiaBrowserParser';
 
@@ -65,7 +64,6 @@ export const UploadModal: React.FC<UploadModalProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const [queue, setQueue] = useState<UploadQueueItem[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [loadingSample, setLoadingSample] = useState(false);
 
   if (!open) return null;
 
@@ -220,28 +218,6 @@ export const UploadModal: React.FC<UploadModalProps> = ({
     await runExtractionQueue(failedItems);
   };
 
-  const handleLoadSample = async () => {
-    setLoadingSample(true);
-    try {
-      await saveInfodiaReport(workspaceId, SAMPLE_INFODIA_2026_12_13, user);
-      const dummyFile = new File([], SAMPLE_INFODIA_2026_12_13.sourceFileName);
-      setQueue((prev) => [
-        {
-          id: `sample_${Date.now()}`,
-          file: dummyFile,
-          fileName: SAMPLE_INFODIA_2026_12_13.sourceFileName,
-          format: 'pdf',
-          status: 'done',
-          reportDate: SAMPLE_INFODIA_2026_12_13.reportDate,
-        },
-        ...prev,
-      ]);
-      onReportSaved(SAMPLE_INFODIA_2026_12_13.reportDate);
-    } finally {
-      setLoadingSample(false);
-    }
-  };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#040B16]/80 p-4">
       <div className="w-full max-w-2xl bg-[#0C213D] border border-[#1E3A5F] rounded-xl overflow-hidden">
@@ -309,19 +285,6 @@ export const UploadModal: React.FC<UploadModalProps> = ({
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={loadingSample || isProcessing}
-                onClick={handleLoadSample}
-                className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-200 bg-[#112B4E] border border-[#1E3A5F] rounded-lg hover:bg-[#173866] transition-colors disabled:opacity-50 cursor-pointer"
-              >
-                {loadingSample ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <FileText className="w-3.5 h-3.5 text-slate-300" />
-                )}
-                Cargar INFODIA de muestra (13-12-2026)
-              </button>
               {failedItems.length > 0 && !isProcessing && (
                 <button
                   type="button"

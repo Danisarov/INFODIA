@@ -11,13 +11,16 @@ import {
 } from 'lucide-react';
 import { MONTH_NAMES_ES, type InfodiaReportDoc } from '../types/infodia';
 import { formatDateEs, formatPct, formatTon } from '../utils/formatters';
+import { computeInfodiaFolioCode } from '../utils/folio';
 import { loadInfodiaReportFile } from '../lib/firebase';
 import { downloadPublishedInfodia } from '../utils/infodiaPdfGenerator';
+import { preloadAllBrandLogos } from '../utils/pesqueraLogos';
 import { InfodiaPdfViewerModal } from './InfodiaPdfViewerModal';
 
 interface HistoricalArchiveViewProps {
   workspaceId: string;
   reports: InfodiaReportDoc[];
+  allReports?: InfodiaReportDoc[];
   activeReportId: string;
   canEdit: boolean;
   onSelectReport: (reportId: string) => void;
@@ -39,6 +42,7 @@ const WEEKDAY_NAMES_ES = [
 export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
   workspaceId,
   reports,
+  allReports,
   activeReportId,
   canEdit,
   onSelectReport,
@@ -104,13 +108,15 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
     e.stopPropagation();
     setDownloadingId(report.reportId);
     try {
-      let originalFile = null;
-      try {
-        originalFile = await loadInfodiaReportFile(workspaceId, report.reportId);
-      } catch {
-        originalFile = null;
-      }
-      downloadPublishedInfodia(report, originalFile);
+      const [originalFile, brandLogos] = await Promise.all([
+        loadInfodiaReportFile(workspaceId, report.reportId).catch(() => null),
+        preloadAllBrandLogos().catch((): Record<string, string> => ({})),
+      ]);
+      downloadPublishedInfodia(report, originalFile, {
+        alimarLogoDataUrl: brandLogos.alimar || null,
+        brandLogos,
+        allReports: allReports || reports,
+      });
     } finally {
       setDownloadingId(null);
     }
@@ -308,7 +314,7 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="border-b border-[#1E3A5F] bg-[#112B4E] text-slate-300">
-                <th className="py-2.5 px-4 font-medium">Fecha INFODIA</th>
+                <th className="py-2.5 px-4 font-medium">Folio / Fecha</th>
                 <th className="py-2.5 px-4 font-medium">Archivo</th>
                 <th className="py-2.5 px-4 font-medium text-right">Industrial Mes</th>
                 <th className="py-2.5 px-4 font-medium text-right">Artesanal Mes</th>
@@ -327,6 +333,7 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
               ) : (
                 filteredList.map((r) => {
                   const isActive = r.reportId === activeReportId;
+                  const folioCode = computeInfodiaFolioCode(r, allReports || reports);
                   return (
                     <tr
                       key={r.reportId}
@@ -336,8 +343,13 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
                       }`}
                     >
                       <td className="py-3 px-4 whitespace-nowrap">
-                        <span className="font-mono font-medium text-white">{r.reportDate}</span>
-                        <span className="block text-[11px] text-slate-400">
+                        <div className="flex items-center gap-2">
+                          <span className="px-1.5 py-0.5 rounded bg-zinc-800 border border-zinc-600 font-mono text-[10px] font-semibold text-zinc-100">
+                            N° {folioCode}
+                          </span>
+                          <span className="font-mono font-medium text-white">{r.reportDate}</span>
+                        </div>
+                        <span className="block text-[11px] text-slate-400 mt-0.5">
                           {formatDateEs(r.reportDate)}
                         </span>
                       </td>
@@ -429,6 +441,7 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
         open={Boolean(viewerReport)}
         workspaceId={workspaceId}
         report={viewerReport}
+        allReports={allReports || reports}
         onClose={() => setViewerReport(null)}
         onOpenInDashboard={onSelectReport}
       />
