@@ -26,10 +26,15 @@ import {
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 import type {
+  ActivityActionType,
   InfodiaReportDoc,
   InfodiaReportFileDoc,
   InfodiaReportPayload,
+  WorkspaceActivityLogDoc,
   WorkspaceInfo,
+  WorkspaceMemberDoc,
+  WorkspacePresenceDoc,
+  WorkspaceRole,
 } from '../types/infodia';
 
 const app = initializeApp(firebaseConfig);
@@ -113,6 +118,25 @@ export async function logoutUser(): Promise<void> {
   await signOut(auth);
 }
 
+export function getSafeUserDisplayName(user: User): string {
+  const raw = user.displayName?.trim();
+  if (raw) return raw.slice(0, 120);
+  const email = user.email?.trim() || '';
+  if (email.includes('@')) {
+    const localPart = email.split('@')[0];
+    if (localPart.toLowerCase() === 'droa') return 'Daniela Roa';
+    if (localPart.toLowerCase() === 'ralfaro') return 'Ramón Alfaro';
+    return localPart.slice(0, 120) || 'Operador';
+  }
+  return 'Operador';
+}
+
+export function getRoleLabelEs(role: WorkspaceRole): string {
+  if (role === 'owner') return 'Administrador';
+  if (role === 'editor') return 'Editor';
+  return 'Lector';
+}
+
 function makeShareCode(): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789abcdefghjkmnpqrstuvwxyz';
   let out = 'inf-';
@@ -120,6 +144,42 @@ function makeShareCode(): string {
     out += chars.charAt(Math.floor(Math.random() * chars.length));
   }
   return out;
+}
+
+function makeLogId(): string {
+  const rand = Math.random().toString(36).replace(/[^a-z0-9]/g, '').slice(0, 10) || 'evt';
+  return `log_${Date.now()}_${rand}`;
+}
+
+export async function recordWorkspaceActivity(
+  workspaceId: string,
+  user: User,
+  actorRole: WorkspaceRole,
+  actionType: ActivityActionType,
+  targetLabel: string,
+  details: string
+): Promise<void> {
+  if (!workspaceId || !user?.uid) return;
+  const logId = makeLogId();
+  const logPath = `workspaces/${workspaceId}/activityLogs/${logId}`;
+  const safeName = getSafeUserDisplayName(user);
+  const safeTarget = (targetLabel || '').slice(0, 160);
+  const safeDetails = (details || 'Actividad registrada').slice(0, 300) || 'Actividad registrada';
+
+  try {
+    await setDoc(doc(db, 'workspaces', workspaceId, 'activityLogs', logId), {
+      logId,
+      actorUid: user.uid,
+      actorName: safeName,
+      actorRole,
+      actionType,
+      targetLabel: safeTarget,
+      details: safeDetails,
+      createdAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, logPath);
+  }
 }
 
 export async function joinWorkspaceByInvite(
@@ -150,7 +210,7 @@ export async function joinWorkspaceByInvite(
     throw new Error('Esta invitación ya no se encuentra activa.');
   }
 
-  const displayName = (user.displayName || user.email || 'Usuario').slice(0, 120);
+  const displayName = getSafeUserDisplayName(user);
   const memberPath = `workspaces/${workspaceId}/members/${user.uid}`;
   try {
     const existingMember = await getDoc(doc(db, 'workspaces', workspaceId, 'members', user.uid));
@@ -201,11 +261,73 @@ export async function joinWorkspaceByInvite(
   }
 }
 
+async function tryAutoJoinPublicWorkspaceAsViewer(
+  user: User,
+  requestedWsId?: string | null
+): Promise<WorkspaceInfo | null> {
+  try {
+    let targetWsId = requestedWsId ? requestedWsId.trim() : '';
+    if (!targetWsId) {
+      const cfgSnap = await getDoc(doc(db, 'siteConfig', 'published'));
+      if (!cfgSnap.exists()) return null;
+      const cfgData = cfgSnap.data() as { workspaceId?: string; active?: boolean };
+      if (!cfgData.active || !cfgData.workspaceId) return null;
+      targetWsId = cfgData.workspaceId;
+    }
+
+    const wsSnap = await getDoc(doc(db, 'workspaces', targetWsId));
+    if (!wsSnap.exists()) return null;
+    const wsData = wsSnap.data() as {
+      name: string;
+      ownerId: string;
+      shareCode?: string;
+      publicRead?: boolean;
+    };
+    if (!wsData.publicRead) return null;
+
+    const assignedRole: WorkspaceRole = wsData.ownerId === user.uid ? 'owner' : 'viewer';
+    const displayName = getSafeUserDisplayName(user);
+
+    const memberSnap = await getDoc(doc(db, 'workspaces', targetWsId, 'members', user.uid));
+    if (!memberSnap.exists()) {
+      await setDoc(doc(db, 'workspaces', targetWsId, 'members', user.uid), {
+        uid: user.uid,
+        displayName,
+        role: assignedRole,
+        joinedAt: serverTimestamp(),
+      });
+    }
+
+    const effectiveRole = memberSnap.exists()
+      ? ((memberSnap.data() as WorkspaceMemberDoc).role || assignedRole)
+      : assignedRole;
+
+    await setDoc(doc(db, 'users', user.uid, 'workspaces', targetWsId), {
+      workspaceId: targetWsId,
+      workspaceName: wsData.name,
+      role: effectiveRole,
+      joinedAt: serverTimestamp(),
+    });
+
+    return {
+      workspaceId: targetWsId,
+      name: wsData.name,
+      ownerId: wsData.ownerId,
+      shareCode: wsData.shareCode || '',
+      publicRead: true,
+      role: effectiveRole,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function initializeUserWorkspaces(
   user: User,
-  joinParams?: { ws?: string | null; code?: string | null }
+  joinParams?: { ws?: string | null; code?: string | null },
+  requestedWsId?: string | null
 ): Promise<{ workspaces: WorkspaceInfo[]; activeWorkspace: WorkspaceInfo }> {
-  const displayName = (user.displayName || user.email || 'Operador').slice(0, 120);
+  const displayName = getSafeUserDisplayName(user);
   const email = (user.email || `${user.uid}@local.user`).slice(0, 254);
 
   if (joinParams?.ws && joinParams?.code) {
@@ -223,6 +345,22 @@ export async function initializeUserWorkspaces(
   const workspaces: WorkspaceInfo[] = [];
 
   if (refsSnap.empty) {
+    const autoJoined = await tryAutoJoinPublicWorkspaceAsViewer(user, requestedWsId);
+    if (autoJoined) {
+      try {
+        await setDoc(doc(db, 'users', user.uid, 'private', 'profile'), {
+          uid: user.uid,
+          email,
+          displayName,
+          defaultWorkspaceId: autoJoined.workspaceId,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}/private/profile`);
+      }
+      return { workspaces: [autoJoined], activeWorkspace: autoJoined };
+    }
+
     const defaultWsId = `ws_${user.uid.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24)}`;
     const shareCode = makeShareCode();
     const wsName = 'Operaciones Flota INFODIA';
@@ -301,7 +439,7 @@ export async function initializeUserWorkspaces(
     const refData = refDoc.data() as {
       workspaceId: string;
       workspaceName: string;
-      role: 'owner' | 'editor' | 'viewer';
+      role: WorkspaceRole;
     };
     try {
       const wsSnap = await getDoc(doc(db, 'workspaces', refData.workspaceId));
@@ -312,22 +450,54 @@ export async function initializeUserWorkspaces(
           shareCode: string;
           publicRead?: boolean;
         };
-        workspaces.push({
-          workspaceId: refData.workspaceId,
-          name: wsData.name,
-          ownerId: wsData.ownerId,
-          shareCode: wsData.shareCode,
-          publicRead: Boolean(wsData.publicRead),
-          role: refData.role,
-        });
+
+        let authoritativeRole: WorkspaceRole = refData.role;
+        let stillMember = true;
+        try {
+          const memberSnap = await getDoc(
+            doc(db, 'workspaces', refData.workspaceId, 'members', user.uid)
+          );
+          if (memberSnap.exists()) {
+            authoritativeRole = (memberSnap.data() as WorkspaceMemberDoc).role;
+            if (authoritativeRole !== refData.role || wsData.name !== refData.workspaceName) {
+              await updateDoc(doc(db, 'users', user.uid, 'workspaces', refData.workspaceId), {
+                workspaceName: wsData.name,
+                role: authoritativeRole,
+              }).catch(() => {});
+            }
+          } else {
+            stillMember = false;
+          }
+        } catch {
+          // Keep refData.role if member read fails transiently
+        }
+
+        if (stillMember) {
+          workspaces.push({
+            workspaceId: refData.workspaceId,
+            name: wsData.name,
+            ownerId: wsData.ownerId,
+            shareCode: wsData.shareCode,
+            publicRead: Boolean(wsData.publicRead),
+            role: authoritativeRole,
+          });
+        }
       }
     } catch (err) {
       handleFirestoreError(err, OperationType.GET, `workspaces/${refData.workspaceId}`);
     }
   }
 
+  if (workspaces.length === 0) {
+    const autoJoined = await tryAutoJoinPublicWorkspaceAsViewer(user, requestedWsId);
+    if (autoJoined) {
+      workspaces.push(autoJoined);
+    }
+  }
+
   const activeWorkspace =
     (joinParams?.ws ? workspaces.find((w) => w.workspaceId === joinParams.ws) : undefined) ||
+    (requestedWsId ? workspaces.find((w) => w.workspaceId === requestedWsId) : undefined) ||
     workspaces[0];
 
   try {
@@ -379,11 +549,12 @@ export async function ensureWorkspaceInvite(
 export async function saveInfodiaReport(
   workspaceId: string,
   payload: InfodiaReportPayload,
-  user: User
+  user: User,
+  actorRole: WorkspaceRole = 'editor'
 ): Promise<void> {
   const reportPath = `workspaces/${workspaceId}/reports/${payload.reportId}`;
   const reportRef = doc(db, 'workspaces', workspaceId, 'reports', payload.reportId);
-  const uploadedByName = (user.displayName || user.email || 'Operador').slice(0, 120);
+  const uploadedByName = getSafeUserDisplayName(user);
 
   let exists = false;
 
@@ -405,6 +576,15 @@ export async function saveInfodiaReport(
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, reportPath);
     }
+
+    await recordWorkspaceActivity(
+      workspaceId,
+      user,
+      actorRole,
+      'report_update',
+      `${payload.reportDate} · ${payload.sourceFileName}`,
+      `Actualizó reporte INFODIA existente (${payload.sourceFormat.toUpperCase()})`
+    );
   } else {
     try {
       await setDoc(reportRef, {
@@ -417,6 +597,15 @@ export async function saveInfodiaReport(
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, reportPath);
     }
+
+    await recordWorkspaceActivity(
+      workspaceId,
+      user,
+      actorRole,
+      'report_upload',
+      `${payload.reportDate} · ${payload.sourceFileName}`,
+      `Cargó nuevo reporte diario INFODIA (${payload.sourceFormat.toUpperCase()})`
+    );
   }
 }
 
@@ -494,7 +683,12 @@ export async function loadInfodiaReportFile(
   }
 }
 
-export async function removeInfodiaReport(workspaceId: string, reportId: string): Promise<void> {
+export async function removeInfodiaReport(
+  workspaceId: string,
+  reportId: string,
+  user?: User | null,
+  actorRole: WorkspaceRole = 'owner'
+): Promise<void> {
   const reportPath = `workspaces/${workspaceId}/reports/${reportId}`;
   try {
     await deleteDoc(doc(db, 'workspaces', workspaceId, 'reports', reportId));
@@ -505,6 +699,16 @@ export async function removeInfodiaReport(workspaceId: string, reportId: string)
     await deleteDoc(doc(db, 'workspaces', workspaceId, 'reportFiles', reportId));
   } catch {
     // Original file may not exist for older uploads
+  }
+  if (user) {
+    await recordWorkspaceActivity(
+      workspaceId,
+      user,
+      actorRole,
+      'report_delete',
+      reportId,
+      `Eliminó reporte INFODIA del historial (${reportId})`
+    );
   }
 }
 
@@ -535,6 +739,15 @@ export async function setWorkspacePublicSitesAccess(
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, configPath);
   }
+
+  await recordWorkspaceActivity(
+    workspace.workspaceId,
+    user,
+    workspace.role,
+    'settings_change',
+    'Acceso Google Sites',
+    enabled ? 'Activó acceso público de solo lectura en Google Sites' : 'Desactivó acceso público en Google Sites'
+  );
 }
 
 export async function loadPublicSiteWorkspace(
@@ -596,6 +809,217 @@ export function subscribeWorkspaceReports(
     (err) => {
       try {
         handleFirestoreError(err, OperationType.LIST, reportsPath);
+      } catch (wrapped) {
+        onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    }
+  );
+}
+
+export function subscribeCurrentMemberRole(
+  workspaceId: string,
+  uid: string,
+  onRole: (role: WorkspaceRole | null) => void
+): Unsubscribe {
+  const memberRef = doc(db, 'workspaces', workspaceId, 'members', uid);
+  return onSnapshot(
+    memberRef,
+    (snap) => {
+      if (!snap.exists()) {
+        onRole(null);
+        return;
+      }
+      const data = snap.data() as WorkspaceMemberDoc;
+      onRole(data.role);
+    },
+    () => {
+      // Ignore transient listener errors; member check handled by workspace bootstrap
+    }
+  );
+}
+
+export function subscribeWorkspaceMembers(
+  workspaceId: string,
+  onData: (members: WorkspaceMemberDoc[]) => void,
+  onError: (error: Error) => void
+): Unsubscribe {
+  const membersPath = `workspaces/${workspaceId}/members`;
+  const q = query(collection(db, 'workspaces', workspaceId, 'members'), limit(100));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list = snapshot.docs.map((d) => d.data() as WorkspaceMemberDoc);
+      const roleOrder: Record<WorkspaceRole, number> = { owner: 0, editor: 1, viewer: 2 };
+      list.sort((a, b) => {
+        const diff = roleOrder[a.role] - roleOrder[b.role];
+        if (diff !== 0) return diff;
+        return a.displayName.localeCompare(b.displayName);
+      });
+      onData(list);
+    },
+    (err) => {
+      try {
+        handleFirestoreError(err, OperationType.LIST, membersPath);
+      } catch (wrapped) {
+        onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    }
+  );
+}
+
+export async function updateWorkspaceMemberRole(
+  workspaceId: string,
+  targetUid: string,
+  targetDisplayName: string,
+  newRole: 'editor' | 'viewer',
+  actorUser: User,
+  actorRole: WorkspaceRole
+): Promise<void> {
+  const memberPath = `workspaces/${workspaceId}/members/${targetUid}`;
+  try {
+    await updateDoc(doc(db, 'workspaces', workspaceId, 'members', targetUid), {
+      role: newRole,
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, memberPath);
+  }
+
+  await recordWorkspaceActivity(
+    workspaceId,
+    actorUser,
+    actorRole,
+    'role_change',
+    `${targetDisplayName} → ${getRoleLabelEs(newRole)}`,
+    `Cambió el rol de ${targetDisplayName} a ${getRoleLabelEs(newRole)}`
+  );
+}
+
+export async function removeWorkspaceMember(
+  workspaceId: string,
+  targetUid: string,
+  targetDisplayName: string,
+  actorUser: User,
+  actorRole: WorkspaceRole
+): Promise<void> {
+  const memberPath = `workspaces/${workspaceId}/members/${targetUid}`;
+  try {
+    await deleteDoc(doc(db, 'workspaces', workspaceId, 'members', targetUid));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, memberPath);
+  }
+
+  try {
+    await deleteDoc(doc(db, 'workspaces', workspaceId, 'presence', targetUid));
+  } catch {
+    // Presence doc may not exist
+  }
+
+  await recordWorkspaceActivity(
+    workspaceId,
+    actorUser,
+    actorRole,
+    'settings_change',
+    targetDisplayName,
+    `Revocó el acceso de ${targetDisplayName} al espacio de trabajo`
+  );
+}
+
+export async function upsertWorkspacePresence(
+  workspaceId: string,
+  user: User,
+  role: WorkspaceRole,
+  currentView: string,
+  online: boolean
+): Promise<void> {
+  if (!workspaceId || !user?.uid) return;
+  const presencePath = `workspaces/${workspaceId}/presence/${user.uid}`;
+  const presenceRef = doc(db, 'workspaces', workspaceId, 'presence', user.uid);
+  const displayName = getSafeUserDisplayName(user);
+  const safeView = (currentView || 'INFODIA').slice(0, 60);
+
+  let snap;
+  try {
+    snap = await getDoc(presenceRef);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, presencePath);
+  }
+
+  if (!snap.exists()) {
+    try {
+      await setDoc(presenceRef, {
+        uid: user.uid,
+        displayName,
+        role,
+        online,
+        currentView: safeView,
+        connectedAt: serverTimestamp(),
+        lastSeenAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, presencePath);
+    }
+    return;
+  }
+
+  const prev = snap.data() as WorkspacePresenceDoc;
+  const reconnecting = !prev.online && online;
+  try {
+    await updateDoc(presenceRef, {
+      displayName,
+      role,
+      online,
+      currentView: safeView,
+      ...(reconnecting ? { connectedAt: serverTimestamp() } : {}),
+      lastSeenAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, presencePath);
+  }
+}
+
+export function subscribeWorkspacePresence(
+  workspaceId: string,
+  onData: (list: WorkspacePresenceDoc[]) => void,
+  onError: (error: Error) => void
+): Unsubscribe {
+  const presencePath = `workspaces/${workspaceId}/presence`;
+  const q = query(collection(db, 'workspaces', workspaceId, 'presence'), limit(100));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list = snapshot.docs.map((d) => d.data() as WorkspacePresenceDoc);
+      onData(list);
+    },
+    (err) => {
+      try {
+        handleFirestoreError(err, OperationType.LIST, presencePath);
+      } catch (wrapped) {
+        onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    }
+  );
+}
+
+export function subscribeWorkspaceActivityLogs(
+  workspaceId: string,
+  onData: (logs: WorkspaceActivityLogDoc[]) => void,
+  onError: (error: Error) => void
+): Unsubscribe {
+  const logsPath = `workspaces/${workspaceId}/activityLogs`;
+  const q = query(
+    collection(db, 'workspaces', workspaceId, 'activityLogs'),
+    orderBy('createdAt', 'desc'),
+    limit(150)
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list = snapshot.docs.map((d) => d.data() as WorkspaceActivityLogDoc);
+      onData(list);
+    },
+    (err) => {
+      try {
+        handleFirestoreError(err, OperationType.LIST, logsPath);
       } catch (wrapped) {
         onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
       }

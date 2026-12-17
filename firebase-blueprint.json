@@ -160,6 +160,48 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "WorkspacePresence": {
+      "title": "WorkspacePresence",
+      "description": "Live connection heartbeat and last seen timestamp per workspace member (no email PII).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "editor", "viewer"] },
+        "online": { "type": "boolean" },
+        "currentView": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "connectedAt": { "type": "string", "format": "date-time" },
+        "lastSeenAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "online", "currentView", "connectedAt", "lastSeenAt"]
+    },
+    "WorkspaceActivityLog": {
+      "title": "WorkspaceActivityLog",
+      "description": "Append-only audit trail of logins, report uploads, updates, deletions, prints, and role changes.",
+      "type": "object",
+      "properties": {
+        "logId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "actorRole": { "type": "string", "enum": ["owner", "editor", "viewer"] },
+        "actionType": {
+          "type": "string",
+          "enum": [
+            "login",
+            "report_upload",
+            "report_update",
+            "report_delete",
+            "report_print",
+            "role_change",
+            "settings_change"
+          ]
+        },
+        "targetLabel": { "type": "string", "maxLength": 160 },
+        "details": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["logId", "actorUid", "actorName", "actorRole", "actionType", "targetLabel", "details", "createdAt"]
     }
   },
   "firestore": {
@@ -194,6 +236,14 @@
     "/workspaces/{workspaceId}/reportFiles/{reportId}": {
       "schema": { "$ref": "#/entities/InfodiaReportFile" },
       "description": "Original uploaded INFODIA files stored separately for on-demand download and PDF preview."
+    },
+    "/workspaces/{workspaceId}/presence/{memberId}": {
+      "schema": { "$ref": "#/entities/WorkspacePresence" },
+      "description": "Live connected presence and last connection timestamp per workspace member."
+    },
+    "/workspaces/{workspaceId}/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/WorkspaceActivityLog" },
+      "description": "Immutable login and modification audit history for the workspace."
     }
   }
 }

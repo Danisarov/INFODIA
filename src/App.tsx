@@ -13,23 +13,35 @@ import {
 import {
   MONTH_NAMES_ES,
   type InfodiaReportDoc,
+  type WorkspaceActivityLogDoc,
   type WorkspaceInfo,
+  type WorkspaceMemberDoc,
+  type WorkspacePresenceDoc,
 } from './types/infodia';
 import {
+  getRoleLabelEs,
+  getSafeUserDisplayName,
   initializeUserWorkspaces,
   loadPublicSiteWorkspace,
   loginWithGoogle,
   logoutUser,
+  recordWorkspaceActivity,
   removeInfodiaReport,
   subscribeAuth,
+  subscribeCurrentMemberRole,
+  subscribeWorkspaceActivityLogs,
+  subscribeWorkspaceMembers,
+  subscribeWorkspacePresence,
   subscribeWorkspaceReports,
+  upsertWorkspacePresence,
 } from './lib/firebase';
 import { DashboardOverview } from './components/DashboardOverview';
 import { AnnualGlobalView } from './components/AnnualGlobalView';
 import { HistoricalArchiveView } from './components/HistoricalArchiveView';
 import { TodayInfodiaView } from './components/TodayInfodiaView';
 import { UploadModal } from './components/UploadModal';
-import { ShareModal } from './components/ShareModal';
+import { ShareModal, type SettingsTab } from './components/ShareModal';
+import { ConnectedUsersBadge } from './components/ConnectedUsersBadge';
 import { OfflineIndicator } from './components/PWAControls';
 import { RotatingBackground } from './components/RotatingBackground';
 import { formatDateEs } from './utils/formatters';
@@ -46,6 +58,9 @@ export default function App() {
 
   const [reports, setReports] = useState<InfodiaReportDoc[]>([]);
   const [reportsLoading, setReportsLoading] = useState(false);
+  const [members, setMembers] = useState<WorkspaceMemberDoc[]>([]);
+  const [presenceList, setPresenceList] = useState<WorkspacePresenceDoc[]>([]);
+  const [activityLogs, setActivityLogs] = useState<WorkspaceActivityLogDoc[]>([]);
   const [asyncError, setAsyncError] = useState<Error | null>(null);
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('infodia');
@@ -56,6 +71,7 @@ export default function App() {
 
   const [uploadOpen, setUploadOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('users');
   const [signingIn, setSigningIn] = useState(false);
 
   // Throw Firestore listener errors inside render so ErrorBoundary surfaces them
@@ -119,7 +135,7 @@ export default function App() {
       };
     }
 
-    initializeUserWorkspaces(user, inviteParams || undefined)
+    initializeUserWorkspaces(user, inviteParams || undefined, urlWsParam)
       .then(({ workspaces: wsList, activeWorkspace: activeWs }) => {
         if (cancelled) return;
         setWorkspaces(wsList);
@@ -142,6 +158,8 @@ export default function App() {
   }, [authReady, user, inviteParams, urlWsParam]);
 
   const activeWsId = activeWorkspace?.workspaceId || '';
+  const activeRole = activeWorkspace?.role || 'viewer';
+  const currentUserUid = user?.uid || '';
 
   useEffect(() => {
     if (!authReady || !activeWsId) {
@@ -164,6 +182,121 @@ export default function App() {
 
     return unsubscribe;
   }, [authReady, activeWsId]);
+
+  // Keep current user's workspace role synced in real time
+  useEffect(() => {
+    if (!authReady || !activeWsId || !currentUserUid) return;
+    return subscribeCurrentMemberRole(activeWsId, currentUserUid, (liveRole) => {
+      if (!liveRole) return;
+      setWorkspaces((prev) =>
+        prev.map((w) => (w.workspaceId === activeWsId ? { ...w, role: liveRole } : w))
+      );
+      setActiveWorkspace((prev) =>
+        prev && prev.workspaceId === activeWsId && prev.role !== liveRole
+          ? { ...prev, role: liveRole }
+          : prev
+      );
+    });
+  }, [authReady, activeWsId, currentUserUid]);
+
+  // Subscribe to workspace members, live connected presence, and audit history
+  useEffect(() => {
+    if (!authReady || !activeWsId || !currentUserUid) {
+      setMembers([]);
+      setPresenceList([]);
+      setActivityLogs([]);
+      return;
+    }
+
+    const unsubMembers = subscribeWorkspaceMembers(
+      activeWsId,
+      setMembers,
+      (err) => setAsyncError(err)
+    );
+    const unsubPresence = subscribeWorkspacePresence(
+      activeWsId,
+      setPresenceList,
+      (err) => setAsyncError(err)
+    );
+    const unsubLogs = subscribeWorkspaceActivityLogs(
+      activeWsId,
+      setActivityLogs,
+      (err) => setAsyncError(err)
+    );
+
+    return () => {
+      unsubMembers();
+      unsubPresence();
+      unsubLogs();
+    };
+  }, [authReady, activeWsId, currentUserUid]);
+
+  // Record login event once per browser session per workspace
+  useEffect(() => {
+    if (!authReady || !user || !activeWsId || !activeWorkspace) return;
+    const sessionKey = `infodia_login_logged_${activeWsId}_${user.uid}`;
+    try {
+      if (sessionStorage.getItem(sessionKey)) return;
+      sessionStorage.setItem(sessionKey, '1');
+    } catch {
+      // ignore storage errors
+    }
+
+    recordWorkspaceActivity(
+      activeWsId,
+      user,
+      activeWorkspace.role,
+      'login',
+      activeWorkspace.name,
+      `Ingresó a la plataforma INFODIA (${getRoleLabelEs(activeWorkspace.role)})`
+    ).catch(() => {});
+  }, [authReady, user, activeWsId, activeWorkspace?.role, activeWorkspace?.name]);
+
+  // Real-time presence heartbeat (every 45s while visible + pagehide offline)
+  const currentViewLabel = shareOpen
+    ? 'Configuración'
+    : activeTab === 'infodia'
+    ? 'INFODIA'
+    : activeTab === 'annual'
+    ? 'Análisis Anual'
+    : 'Histórico';
+
+  useEffect(() => {
+    if (!authReady || !user || !activeWsId) return;
+
+    const sendHeartbeat = (online: boolean) => {
+      upsertWorkspacePresence(activeWsId, user, activeRole, currentViewLabel, online).catch(
+        () => {}
+      );
+    };
+
+    sendHeartbeat(true);
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        sendHeartbeat(true);
+      }
+    }, 45_000);
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        sendHeartbeat(true);
+      }
+    };
+
+    const handlePageHide = () => {
+      sendHeartbeat(false);
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pagehide', handlePageHide);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, [authReady, user, activeWsId, activeRole, currentViewLabel]);
 
   const todayIso = useMemo(() => {
     const d = new Date();
@@ -197,6 +330,22 @@ export default function App() {
   const canEdit = Boolean(
     user && (activeWorkspace?.role === 'owner' || activeWorkspace?.role === 'editor')
   );
+  const canDelete = Boolean(user && activeWorkspace?.role === 'owner');
+  const canPrint = Boolean(
+    user && (activeWorkspace?.role === 'owner' || activeWorkspace?.role === 'editor')
+  );
+
+  const handleRecordPrint = (targetLabel: string, details: string) => {
+    if (!user || !activeWorkspace) return;
+    recordWorkspaceActivity(
+      activeWorkspace.workspaceId,
+      user,
+      activeWorkspace.role,
+      'report_print',
+      targetLabel,
+      details
+    ).catch(() => {});
+  };
 
   const handlePublicAccessChanged = (workspaceId: string, enabled: boolean) => {
     setWorkspaces((prev) =>
@@ -226,9 +375,32 @@ export default function App() {
     }
   };
 
+  const handleLogout = async () => {
+    if (user && activeWsId) {
+      await upsertWorkspacePresence(
+        activeWsId,
+        user,
+        activeRole,
+        currentViewLabel,
+        false
+      ).catch(() => {});
+      try {
+        sessionStorage.removeItem(`infodia_login_logged_${activeWsId}_${user.uid}`);
+      } catch {
+        // ignore
+      }
+    }
+    await logoutUser();
+  };
+
   const handleDeleteReport = async (reportId: string) => {
-    if (!activeWorkspace) return;
-    await removeInfodiaReport(activeWorkspace.workspaceId, reportId);
+    if (!activeWorkspace || !canDelete) return;
+    await removeInfodiaReport(
+      activeWorkspace.workspaceId,
+      reportId,
+      user,
+      activeWorkspace.role
+    );
   };
 
   const handlePrevDay = () => {
@@ -320,7 +492,10 @@ export default function App() {
               </button>
               <button
                 type="button"
-                onClick={() => setShareOpen(true)}
+                onClick={() => {
+                  setSettingsTab('users');
+                  setShareOpen(true);
+                }}
                 className="whitespace-nowrap shrink-0 pb-0.5 hover:text-zinc-200 transition-colors cursor-pointer"
               >
                 Configuración
@@ -344,7 +519,10 @@ export default function App() {
               ) : (
                 <button
                   type="button"
-                  onClick={() => setShareOpen(true)}
+                  onClick={() => {
+                    setSettingsTab('users');
+                    setShareOpen(true);
+                  }}
                   className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-zinc-900/80 border border-zinc-700/75 rounded-lg hover:bg-zinc-800/85 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Settings className="w-3.5 h-3.5 text-zinc-300" />
@@ -499,8 +677,11 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={() => setShareOpen(true)}
-                title="Configuración de Google Sites, compartir web y exportación"
+                onClick={() => {
+                  setSettingsTab('users');
+                  setShareOpen(true);
+                }}
+                title="Configuración de usuarios, historial, Google Sites y exportación"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-100 bg-zinc-900/80 border border-zinc-700/75 rounded-lg hover:bg-zinc-800/85 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Settings className="w-3.5 h-3.5 text-zinc-300" />
@@ -515,12 +696,15 @@ export default function App() {
 
               {user && (
                 <div className="flex items-center gap-2 pl-2 border-l border-zinc-700/75 text-xs text-zinc-300">
-                  <span className="hidden sm:inline truncate max-w-[140px]">
-                    {user.displayName || user.email}
+                  <span className="hidden sm:inline truncate max-w-[150px]">
+                    {getSafeUserDisplayName(user)}
+                  </span>
+                  <span className="hidden md:inline px-1.5 py-0.5 rounded text-[10px] font-medium bg-zinc-900 border border-zinc-700/80 text-zinc-300">
+                    {getRoleLabelEs(activeWorkspace.role)}
                   </span>
                   <button
                     type="button"
-                    onClick={() => logoutUser()}
+                    onClick={handleLogout}
                     title="Cerrar sesión"
                     className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800/80 cursor-pointer"
                   >
@@ -636,6 +820,8 @@ export default function App() {
               isViewingToday={focusToday}
               allReports={reports}
               canEdit={canEdit}
+              canPrint={canPrint}
+              onRecordPrint={handleRecordPrint}
               onOpenUpload={() => setUploadOpen(true)}
               onSelectToday={handleSelectToday}
               onSelectReport={handleSelectHistoricalReport}
@@ -663,6 +849,8 @@ export default function App() {
                   allReports={reports}
                   selectedYear={selectedYear}
                   selectedMonth={selectedMonth}
+                  canPrint={canPrint}
+                  onRecordPrint={handleRecordPrint}
                   onNavigateTab={setActiveTab}
                 />
               </div>
@@ -752,9 +940,13 @@ export default function App() {
           <>
             {activeTab === 'annual' && (
               <AnnualGlobalView
+                workspaceId={activeWsId}
                 activeReport={activeReport}
                 allReports={reports}
                 selectedYear={selectedYear}
+                canPrint={canPrint}
+                onRecordPrint={handleRecordPrint}
+                onSelectReport={handleSelectHistoricalReport}
               />
             )}
             {activeTab === 'archive' && (
@@ -764,6 +956,9 @@ export default function App() {
                 allReports={reports}
                 activeReportId={activeReport.reportId}
                 canEdit={canEdit}
+                canDelete={canDelete}
+                canPrint={canPrint}
+                onRecordPrint={handleRecordPrint}
                 onSelectReport={handleSelectHistoricalReport}
                 onDeleteReport={handleDeleteReport}
                 onOpenUpload={() => setUploadOpen(true)}
@@ -790,6 +985,7 @@ export default function App() {
               onClose={() => setUploadOpen(false)}
               workspaceId={activeWorkspace.workspaceId}
               user={user}
+              actorRole={activeWorkspace.role}
               onReportSaved={(reportDate) => {
                 setSelectedYear('all');
                 setSelectedMonth('all');
@@ -801,12 +997,25 @@ export default function App() {
           )}
           <ShareModal
             open={shareOpen}
+            initialTab={settingsTab}
             onClose={() => setShareOpen(false)}
             workspace={activeWorkspace}
             user={user}
             filteredReports={filteredReports}
+            members={members}
+            presenceList={presenceList}
+            activityLogs={activityLogs}
+            canPrint={canPrint}
             onPublicAccessChanged={handlePublicAccessChanged}
+            onRecordPrint={handleRecordPrint}
           />
+          {user && (
+            <ConnectedUsersBadge
+              presenceList={presenceList}
+              currentUserUid={user.uid}
+              totalMembersCount={members.length}
+            />
+          )}
         </>
       )}
 

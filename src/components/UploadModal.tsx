@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { CheckCircle2, FileSpreadsheet, FileText, Loader2, Upload, X, AlertCircle } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import type { InfodiaReportPayload } from '../types/infodia';
+import type { InfodiaReportPayload, WorkspaceRole } from '../types/infodia';
 import { saveInfodiaReport, saveInfodiaReportFile } from '../lib/firebase';
 import { parseInfodiaFileInBrowser } from '../utils/infodiaBrowserParser';
 
@@ -20,6 +20,7 @@ interface UploadModalProps {
   onClose: () => void;
   workspaceId: string;
   user: User;
+  actorRole: WorkspaceRole;
   onReportSaved: (reportDate: string) => void;
 }
 
@@ -58,6 +59,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
   onClose,
   workspaceId,
   user,
+  actorRole,
   onReportSaved,
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -133,7 +135,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
           )
         );
 
-        await saveInfodiaReport(workspaceId, extractedReport, user);
+        await saveInfodiaReport(workspaceId, extractedReport, user, actorRole);
 
         // Store original uploaded file for on-demand historical download / PDF viewing when within size limit
         if (item.file.size > 0 && item.file.size <= 680000) {

@@ -24,6 +24,8 @@ interface TodayInfodiaViewProps {
   isViewingToday: boolean;
   allReports: InfodiaReportDoc[];
   canEdit: boolean;
+  canPrint?: boolean;
+  onRecordPrint?: (targetLabel: string, details: string) => void;
   onOpenUpload: () => void;
   onSelectToday: () => void;
   onSelectReport: (reportId: string) => void;
@@ -67,6 +69,8 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
   isViewingToday,
   allReports,
   canEdit,
+  canPrint = true,
+  onRecordPrint,
   onOpenUpload,
   onSelectToday,
   onSelectReport,
@@ -642,6 +646,8 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
         workspaceId={workspaceId}
         report={targetReport}
         allReports={allReports}
+        canPrint={canPrint}
+        onRecordPrint={onRecordPrint}
         onClose={() => setPdfOpen(false)}
       />
     </div>

@@ -30,6 +30,7 @@ interface BarChart3DProps {
   unit?: string;
   height?: number;
   showLegend?: boolean;
+  compact?: boolean;
 }
 
 function isLightHexColor(hex: string): boolean {
@@ -80,17 +81,18 @@ export const BarChart3D: React.FC<BarChart3DProps> = ({
   unit = 'ton',
   height = 220,
   showLegend = true,
+  compact = false,
 }) => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-  const { ref: containerRef, width: measuredWidth } = useContainerWidth(720);
+  const { ref: containerRef, width: measuredWidth } = useContainerWidth(compact ? 340 : 720);
 
-  const svgWidth = Math.max(360, measuredWidth);
+  const svgWidth = Math.max(compact ? 250 : 360, measuredWidth);
   const svgHeight = height;
-  const padLeft = measuredWidth < 480 ? 44 : 54;
-  const padRight = 20;
-  const padTop = 20;
-  const padBottom = 34;
-  const plotW = Math.max(200, svgWidth - padLeft - padRight);
+  const padLeft = compact ? 36 : measuredWidth < 480 ? 44 : 54;
+  const padRight = compact ? 12 : 20;
+  const padTop = compact ? 14 : 20;
+  const padBottom = compact ? 26 : 34;
+  const plotW = Math.max(160, svgWidth - padLeft - padRight);
   const plotH = svgHeight - padTop - padBottom;
 
   const maxValue = useMemo(() => {
@@ -111,23 +113,26 @@ export const BarChart3D: React.FC<BarChart3DProps> = ({
   }, [maxValue]);
 
   const groupCount = Math.max(1, items.length);
-  const groupW = plotW / groupCount;
+  const rawGroupW = plotW / groupCount;
+  const groupW = compact && groupCount <= 6 ? Math.min(rawGroupW, 64) : rawGroupW;
+  const clusterOffset = (plotW - groupW * groupCount) / 2;
   const seriesCount = Math.max(1, series.length);
   const barGap = seriesCount > 1 ? Math.max(3, Math.min(7, groupW * 0.08)) : 0;
-  const maxGroupBarsW = groupW * 0.72;
+  const maxGroupBarsW = groupW * (compact ? 0.62 : 0.72);
   const barW = Math.max(
     8,
-    Math.min(38, (maxGroupBarsW - barGap * (seriesCount - 1)) / seriesCount)
+    Math.min(compact ? 24 : 38, (maxGroupBarsW - barGap * (seriesCount - 1)) / seriesCount)
   );
-  const dx = Math.max(5, Math.min(10, barW * 0.32));
-  const dy = Math.max(4, Math.min(8, dx * 0.75));
+  const dx = Math.max(4, Math.min(compact ? 7 : 10, barW * 0.32));
+  const dy = Math.max(3, Math.min(compact ? 5.5 : 8, dx * 0.75));
 
   const formatAxisVal = (val: number) => {
     if (val >= 1000) return `${Math.round(val / 1000)}k`;
     return `${Math.round(val)}`;
   };
 
-  const compactLabels = svgWidth < 540 && items.length >= 10;
+  const abbreviateMonths = svgWidth < 540 && items.length >= 10;
+  const smallFont = abbreviateMonths || compact;
 
   return (
     <div ref={containerRef} className="relative w-full">
@@ -205,13 +210,15 @@ export const BarChart3D: React.FC<BarChart3DProps> = ({
 
           {/* Bars */}
           {items.map((item, idx) => {
-            const groupCenterX = padLeft + groupW * idx + groupW / 2;
+            const groupCenterX = padLeft + clusterOffset + groupW * idx + groupW / 2;
             const totalBarsW = seriesCount * barW + (seriesCount - 1) * barGap;
             const startX = groupCenterX - totalBarsW / 2;
             const isHovered = hoveredIdx === idx;
             const labelText =
-              compactLabels && item.label.length > 3
+              abbreviateMonths && item.label.length > 3
                 ? item.label.slice(0, 3)
+                : compact && item.label.length > 7
+                ? `${item.label.slice(0, 6)}.`
                 : groupW < 76 && item.label.length > 10
                 ? `${item.label.slice(0, 9)}…`
                 : item.label;
@@ -224,7 +231,7 @@ export const BarChart3D: React.FC<BarChart3DProps> = ({
                 className="cursor-pointer"
               >
                 <rect
-                  x={padLeft + groupW * idx}
+                  x={padLeft + clusterOffset + groupW * idx}
                   y={padTop - dy}
                   width={groupW}
                   height={plotH + dy + 22}
@@ -286,7 +293,7 @@ export const BarChart3D: React.FC<BarChart3DProps> = ({
                   y={padTop + plotH + 16}
                   textAnchor="middle"
                   fill={isHovered ? '#FFFFFF' : '#CBD5E1'}
-                  fontSize={compactLabels ? '10' : '11'}
+                  fontSize={smallFont ? '9.5' : '11'}
                   fontWeight={isHovered ? 600 : 500}
                 >
                   {labelText}
@@ -298,17 +305,21 @@ export const BarChart3D: React.FC<BarChart3DProps> = ({
       </div>
 
       {/* Hover detail bar */}
-      <div className="mt-2 min-h-[26px] flex flex-wrap items-center justify-between gap-2 px-3 py-1 rounded-lg bg-black/60 border border-zinc-800/80 text-xs">
+      <div
+        className={`${
+          compact ? 'mt-1.5 min-h-[24px] px-2.5 py-1 text-[11px]' : 'mt-2 min-h-[26px] px-3 py-1 text-xs'
+        } flex flex-wrap items-center justify-between gap-2 rounded-lg bg-black/60 border border-zinc-800/80`}
+      >
         {hoveredIdx !== null && items[hoveredIdx] ? (
           <>
-            <span className="font-semibold text-white">
+            <span className="font-semibold text-white truncate">
               {items[hoveredIdx].subLabel || items[hoveredIdx].label}
             </span>
-            <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3">
               {series.map((s) => (
                 <span key={s.key} className="text-zinc-300">
                   {s.label}:{' '}
-                  <strong className="font-oswald text-sm text-white">
+                  <strong className="font-oswald text-xs sm:text-sm text-white">
                     {formatTon(items[hoveredIdx].values[s.key] || 0, 1)} {unit}
                   </strong>
                 </span>
@@ -316,8 +327,8 @@ export const BarChart3D: React.FC<BarChart3DProps> = ({
             </div>
           </>
         ) : (
-          <span className="text-zinc-400">
-            Pasa el cursor sobre cualquier barra 3D para inspeccionar el tonelaje exacto.
+          <span className="text-zinc-400 truncate">
+            {compact ? 'Pasa el cursor sobre una barra 3D.' : 'Pasa el cursor sobre cualquier barra 3D para inspeccionar el tonelaje exacto.'}
           </span>
         )}
       </div>
@@ -336,6 +347,7 @@ interface PieChart3DProps {
   slices: Pie3DSlice[];
   unit?: string;
   emptyText?: string;
+  compact?: boolean;
 }
 
 interface ArcSegment {
@@ -352,6 +364,7 @@ export const PieChart3D: React.FC<PieChart3DProps> = ({
   slices,
   unit = 'ton',
   emptyText = 'Sin datos suficientes para graficar.',
+  compact = false,
 }) => {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const { ref: containerRef, width: measuredWidth } = useContainerWidth(560);
@@ -487,12 +500,12 @@ export const PieChart3D: React.FC<PieChart3DProps> = ({
   return (
     <div
       ref={containerRef}
-      className={isWide ? 'grid grid-cols-5 gap-4 items-center' : 'flex flex-col gap-3'}
+      className={isWide ? 'grid grid-cols-5 gap-3 items-center' : 'flex flex-col gap-2.5'}
     >
       <div className={isWide ? 'col-span-3 flex flex-col items-center' : 'flex flex-col items-center'}>
         <svg
           viewBox="0 0 320 192"
-          className="w-full max-w-[300px] h-auto select-none"
+          className={`w-full ${compact ? 'max-w-[215px]' : 'max-w-[300px]'} h-auto select-none`}
           role="img"
           aria-label="Gráfico circular en 3D"
         >

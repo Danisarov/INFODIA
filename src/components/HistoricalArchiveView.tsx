@@ -23,6 +23,9 @@ interface HistoricalArchiveViewProps {
   allReports?: InfodiaReportDoc[];
   activeReportId: string;
   canEdit: boolean;
+  canDelete?: boolean;
+  canPrint?: boolean;
+  onRecordPrint?: (targetLabel: string, details: string) => void;
   onSelectReport: (reportId: string) => void;
   onDeleteReport: (reportId: string) => Promise<void>;
   onOpenUpload: () => void;
@@ -45,6 +48,9 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
   allReports,
   activeReportId,
   canEdit,
+  canDelete = false,
+  canPrint = true,
+  onRecordPrint,
   onSelectReport,
   onDeleteReport,
   onOpenUpload,
@@ -106,12 +112,17 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
 
   const handleDownloadReport = async (e: React.MouseEvent, report: InfodiaReportDoc) => {
     e.stopPropagation();
+    if (!canPrint) return;
     setDownloadingId(report.reportId);
     try {
       const [originalFile, brandLogos] = await Promise.all([
         loadInfodiaReportFile(workspaceId, report.reportId).catch(() => null),
         preloadAllBrandLogos().catch((): Record<string, string> => ({})),
       ]);
+      onRecordPrint?.(
+        `${report.reportDate} · ${report.sourceFileName}`,
+        'Descargó reporte INFODIA desde Histórico'
+      );
       downloadPublishedInfodia(report, originalFile, {
         alimarLogoDataUrl: brandLogos.alimar || null,
         brandLogos,
@@ -134,13 +145,15 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenUpload}
-          className="px-4 py-2 text-xs font-medium text-white bg-zinc-800 border border-zinc-600/70 rounded-lg hover:bg-zinc-700 transition-colors cursor-pointer"
-        >
-          Agregar archivos 2025 / 2026
-        </button>
+        {canEdit && (
+          <button
+            type="button"
+            onClick={onOpenUpload}
+            className="px-4 py-2 text-xs font-medium text-white bg-zinc-800 border border-zinc-600/70 rounded-lg hover:bg-zinc-700 transition-colors cursor-pointer"
+          >
+            Agregar archivos 2025 / 2026
+          </button>
+        )}
       </div>
 
       {/* Year coverage cards */}
@@ -391,20 +404,22 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
                             <Eye className="w-3.5 h-3.5 text-zinc-300" />
                             Ver PDF
                           </button>
-                          <button
-                            type="button"
-                            disabled={downloadingId === r.reportId}
-                            onClick={(e) => handleDownloadReport(e, r)}
-                            title="Descargar INFODIA publicado"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-zinc-100 bg-zinc-900/80 border border-zinc-700/80 rounded-md hover:bg-zinc-800 disabled:opacity-50 cursor-pointer"
-                          >
-                            {downloadingId === r.reportId ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-300" />
-                            ) : (
-                              <Download className="w-3.5 h-3.5 text-zinc-300" />
-                            )}
-                            Descargar
-                          </button>
+                          {canPrint && (
+                            <button
+                              type="button"
+                              disabled={downloadingId === r.reportId}
+                              onClick={(e) => handleDownloadReport(e, r)}
+                              title="Descargar INFODIA publicado"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-zinc-100 bg-zinc-900/80 border border-zinc-700/80 rounded-md hover:bg-zinc-800 disabled:opacity-50 cursor-pointer"
+                            >
+                              {downloadingId === r.reportId ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-300" />
+                              ) : (
+                                <Download className="w-3.5 h-3.5 text-zinc-300" />
+                              )}
+                              Descargar
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={(e) => {
@@ -415,7 +430,7 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
                           >
                             Abrir
                           </button>
-                          {canEdit && (
+                          {canDelete && (
                             <button
                               type="button"
                               disabled={deletingId === r.reportId}
@@ -442,6 +457,8 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
         workspaceId={workspaceId}
         report={viewerReport}
         allReports={allReports || reports}
+        canPrint={canPrint}
+        onRecordPrint={onRecordPrint}
         onClose={() => setViewerReport(null)}
         onOpenInDashboard={onSelectReport}
       />

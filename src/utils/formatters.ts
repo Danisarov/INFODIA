@@ -31,6 +31,48 @@ export function formatDateEs(isoDate: string): string {
   return `${d} ${MONTH_NAMES_ES[monthIdx]} ${y}`;
 }
 
+export function toTimestampMillis(value: unknown): number | null {
+  if (!value) return null;
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === 'object') {
+    const maybe = value as { toMillis?: () => number; seconds?: number; nanoseconds?: number };
+    if (typeof maybe.toMillis === 'function') {
+      return maybe.toMillis();
+    }
+    if (typeof maybe.seconds === 'number') {
+      return maybe.seconds * 1000 + Math.floor((maybe.nanoseconds || 0) / 1e6);
+    }
+  }
+  return null;
+}
+
+export function formatDateTimeEs(value: unknown): string {
+  const ms = toTimestampMillis(value);
+  if (!ms) return 'Sin registro';
+  const d = new Date(ms);
+  return new Intl.DateTimeFormat('es-CL', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).format(d);
+}
+
+export function formatShortTimeEs(value: unknown): string {
+  const ms = toTimestampMillis(value);
+  if (!ms) return '—';
+  const d = new Date(ms);
+  return new Intl.DateTimeFormat('es-CL', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(d);
+}
+
 export function exportReportsToExcel(reports: InfodiaReportDoc[], filenamePrefix = 'INFODIA_Acumulado') {
   const summaryRows = reports.map((r) => ({
     Fecha_INFODIA: r.reportDate,

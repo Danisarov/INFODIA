@@ -42,6 +42,8 @@ import { FleetCoastMapPanel } from './FleetCoastMapPanel';
 interface InfodiaCorporateSheetProps {
   activeReport: InfodiaReportDoc;
   allReports?: InfodiaReportDoc[];
+  canPrint?: boolean;
+  onRecordPrint?: (targetLabel: string, details: string) => void;
   onNavigateTab: (tab: 'infodia' | 'annual' | 'archive') => void;
 }
 
@@ -95,6 +97,8 @@ const TOOLTIP_ITEM_STYLE: React.CSSProperties = {
 export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
   activeReport,
   allReports,
+  canPrint = true,
+  onRecordPrint,
   onNavigateTab,
 }) => {
   const {
@@ -125,7 +129,7 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
   );
 
   const handlePrintSheetPdf = async () => {
-    if (printingSheet) return;
+    if (printingSheet || !canPrint) return;
     setPrintingSheet(true);
     try {
       const brandLogos = await preloadAllBrandLogos().catch((): Record<string, string> => ({}));
@@ -134,6 +138,10 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
         brandLogos,
         allReports,
       });
+      onRecordPrint?.(
+        `${activeReport.reportDate} (Folio N° ${folioCode})`,
+        'Imprimió ficha resumen INFODIA en PDF'
+      );
       await printPdfBytesBorderless(pdfBytes, `INFODIA_${folioCode}_${activeReport.reportDate}`);
     } finally {
       setPrintingSheet(false);
@@ -523,20 +531,22 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
               {formatPct(avancePct, 0)}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={handlePrintSheetPdf}
-            disabled={printingSheet}
-            title="Imprimir INFODIA horizontal sin bordes (2 páginas)"
-            className="no-print inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-zinc-800/90 border border-zinc-700 text-xs font-medium text-zinc-100 hover:bg-zinc-700 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            {printingSheet ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-300" />
-            ) : (
-              <Printer className="w-3.5 h-3.5 text-zinc-300" />
-            )}
-            {printingSheet ? 'Preparando...' : 'Imprimir'}
-          </button>
+          {canPrint && (
+            <button
+              type="button"
+              onClick={handlePrintSheetPdf}
+              disabled={printingSheet}
+              title="Imprimir INFODIA horizontal sin bordes (2 páginas)"
+              className="no-print inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-zinc-800/90 border border-zinc-700 text-xs font-medium text-zinc-100 hover:bg-zinc-700 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {printingSheet ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-300" />
+              ) : (
+                <Printer className="w-3.5 h-3.5 text-zinc-300" />
+              )}
+              {printingSheet ? 'Preparando...' : 'Imprimir'}
+            </button>
+          )}
         </div>
       </div>
 

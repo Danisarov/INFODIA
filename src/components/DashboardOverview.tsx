@@ -21,6 +21,8 @@ interface DashboardOverviewProps {
   allReports: InfodiaReportDoc[];
   selectedYear: number | 'all';
   selectedMonth: number | 'all';
+  canPrint?: boolean;
+  onRecordPrint?: (targetLabel: string, details: string) => void;
   onNavigateTab: (tab: 'infodia' | 'annual' | 'archive') => void;
 }
 
@@ -28,6 +30,8 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   activeReport,
   allReports,
   selectedYear,
+  canPrint = true,
+  onRecordPrint,
   onNavigateTab,
 }) => {
   const {
@@ -221,119 +225,201 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   }, [artesanalesDiarios]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Minimalist Corporate INFODIA Sheet (includes Flota PAM & Coast QTH Map) */}
       <InfodiaCorporateSheet
         activeReport={activeReport}
         allReports={allReports}
+        canPrint={canPrint}
+        onRecordPrint={onRecordPrint}
         onNavigateTab={onNavigateTab}
       />
 
-      {/* Additional Charts Row 1: 3D Species Mix + 3D Discharge Destination */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <PieChart className="w-4 h-4 text-zinc-300" />
-            <div>
-              <h2 className="text-base font-semibold text-white">
+      {/* Row 1: Compact 3D Pie Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-4">
+          <div className="flex items-center gap-2 mb-2.5">
+            <PieChart className="w-4 h-4 text-zinc-300 shrink-0" />
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-white truncate">
                 Composición de Capturas del Mes
               </h2>
-              <p className="text-xs text-zinc-400">
-                Participación porcentual por especie y flota en el mes en curso
+              <p className="text-[11px] text-zinc-400 truncate">
+                Participación por especie y flota en el mes en curso
               </p>
             </div>
           </div>
           <PieChart3D
             slices={monthlySpeciesSlices}
             unit="ton"
+            compact
             emptyText="Sin capturas mensuales registradas para graficar."
           />
         </div>
 
-        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <PieChart className="w-4 h-4 text-zinc-300" />
-            <div>
-              <h2 className="text-base font-semibold text-white">
+        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-4">
+          <div className="flex items-center gap-2 mb-2.5">
+            <PieChart className="w-4 h-4 text-zinc-300 shrink-0" />
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-white truncate">
                 Destino por Descarga PAM (Mes)
               </h2>
-              <p className="text-xs text-zinc-400">
-                Distribución porcentual entre Isla Quihua, Congelado, Food Corp y Landes
+              <p className="text-[11px] text-zinc-400 truncate">
+                Distribución entre Isla Quihua, Congelado, Food Corp y Landes
               </p>
             </div>
           </div>
           <PieChart3D
             slices={destinationPieSlices}
             unit="ton"
+            compact
             emptyText="Sin descargas PAM registradas en el mes."
           />
         </div>
       </div>
 
-      {/* Additional Charts Row 2: 3D Bar PAM Monthly + Artisanal Daily Trend */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <BarChart3 className="w-4 h-4 text-zinc-300" />
-            <div>
-              <h2 className="text-base font-semibold text-white">
-                Captura Mensual por Nave PAM Propia
-              </h2>
-              <p className="text-xs text-zinc-400">
-                Toneladas del mes por embarcación con sus colores identificatorios
-              </p>
-            </div>
-          </div>
-          <BarChart3D
-            items={pamMonthly3DBarItems}
-            series={[
-              {
-                key: 'mes',
-                label: 'Captura Mes',
-                frontColor: '#0EA5E9',
-                topColor: '#38BDF8',
-                sideColor: '#0369A1',
-              },
-            ]}
-            unit="ton"
-            height={215}
-            showLegend={false}
-          />
-        </div>
-
-        <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
-          <div className="flex items-center justify-between gap-2 mb-4">
-            <div className="flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-zinc-300" />
-              <div>
-                <h2 className="text-base font-semibold text-white">
-                  Desembarques Artesanales Diarios por Puerto
+      {/* Row 2: All 3 Bar Charts Grouped Together in One Compact Strip */}
+      <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-0 divide-y lg:divide-y-0 lg:divide-x divide-zinc-800/80 items-stretch">
+          {/* Bar Chart 1: Captura Mensual por Nave PAM Propia (3 cols) */}
+          <div className="lg:col-span-3 lg:pr-4 flex flex-col justify-between">
+            <div className="flex items-center gap-2 mb-2">
+              <BarChart3 className="w-4 h-4 text-zinc-300 shrink-0" />
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold text-white truncate">
+                  Captura Mensual PAM
                 </h2>
-                <p className="text-xs text-zinc-400">
-                  Detalle diario del mes entre Lota, San Vicente, TTP y Jibia
+                <p className="text-[11px] text-zinc-400 truncate">
+                  Por nave propia (t)
                 </p>
               </div>
             </div>
-            <span className="font-oswald text-sm text-zinc-200 shrink-0">
-              Mes: {formatTon(artesanalesTotales.mesTotal, 0)} t
-            </span>
+            <BarChart3D
+              items={pamMonthly3DBarItems}
+              series={[
+                {
+                  key: 'mes',
+                  label: 'Captura Mes',
+                  frontColor: '#0EA5E9',
+                  topColor: '#38BDF8',
+                  sideColor: '#0369A1',
+                },
+              ]}
+              unit="ton"
+              height={165}
+              showLegend={false}
+              compact
+            />
           </div>
 
-          {artisanalDailyChartData.length === 0 ? (
-            <div className="h-52 flex items-center justify-center rounded-lg bg-zinc-900/65 border border-zinc-800/80 text-xs text-zinc-400">
-              Sin desembarques artesanales diarios con movimiento en este reporte.
+          {/* Bar Chart 2: Desembarques Artesanales Diarios por Puerto (4 cols) */}
+          <div className="lg:col-span-4 pt-4 lg:pt-0 lg:px-4 flex flex-col justify-between">
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <BarChart3 className="w-4 h-4 text-zinc-300 shrink-0" />
+                <div className="min-w-0">
+                  <h2 className="text-sm font-semibold text-white truncate">
+                    Desembarques Artesanales
+                  </h2>
+                  <p className="text-[11px] text-zinc-400 truncate">
+                    Diario por puerto (Lota, S.Vic, TTP, Jibia)
+                  </p>
+                </div>
+              </div>
+              <span className="font-oswald text-xs text-zinc-200 whitespace-nowrap shrink-0">
+                {formatTon(artesanalesTotales.mesTotal, 0)} t
+              </span>
             </div>
-          ) : (
-            <div className="h-52 sm:h-56 w-full">
+
+            {artisanalDailyChartData.length === 0 ? (
+              <div className="h-[168px] flex items-center justify-center rounded-lg bg-zinc-900/50 border border-zinc-800/80 text-xs text-zinc-400 text-center px-3">
+                Sin desembarques artesanales con movimiento en este reporte.
+              </div>
+            ) : (
+              <div
+                className={`h-[168px] w-full mx-auto ${
+                  artisanalDailyChartData.length <= 5 ? 'max-w-[300px]' : ''
+                }`}
+              >
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={artisanalDailyChartData}
+                    barCategoryGap="16%"
+                    maxBarSize={18}
+                    margin={{ top: 6, right: 6, left: -14, bottom: 0 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#27272A" vertical={false} />
+                    <XAxis
+                      dataKey="fecha"
+                      tick={{ fontSize: 10, fill: '#A1A1AA' }}
+                      axisLine={{ stroke: '#27272A' }}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tick={{ fontSize: 10, fill: '#A1A1AA' }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      cursor={{ fill: 'rgba(255, 255, 255, 0.06)' }}
+                      formatter={(value: unknown) => [`${formatTon(Number(value), 1)} ton`, '']}
+                      contentStyle={{
+                        backgroundColor: 'rgba(9, 9, 11, 0.94)',
+                        borderColor: '#3F3F46',
+                        borderRadius: '8px',
+                        fontSize: '12px',
+                        color: '#FFFFFF',
+                      }}
+                      labelStyle={{ color: '#FFFFFF', fontWeight: 600 }}
+                      itemStyle={{ color: '#FFFFFF' }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: '10px', color: '#D4D4D8' }} />
+                    <Bar dataKey="Lota" stackId="art" maxBarSize={18} fill="#0EA5E9" />
+                    <Bar dataKey="S. Vicente" stackId="art" maxBarSize={18} fill="#14B8A6" />
+                    <Bar dataKey="TTP" stackId="art" maxBarSize={18} fill="#F59E0B" />
+                    <Bar dataKey="Jibia" stackId="art" maxBarSize={18} fill="#6366F1" radius={[3, 3, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </div>
+
+          {/* Bar Chart 3: Evolución Mensual Industrial vs Artesanal (5 cols) */}
+          <div className="lg:col-span-5 pt-4 lg:pt-0 lg:pl-4 flex flex-col justify-between">
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold text-white truncate">
+                  {showMultiYearChart
+                    ? `Comparativa Mensual (${yearsPresent.join(' vs ')})`
+                    : `Evolución Mensual Ind. vs Art. (${selectedYear === 'all' ? activeReport.year : selectedYear})`}
+                </h2>
+                <p className="text-[11px] text-zinc-400 truncate">
+                  {showMultiYearChart
+                    ? 'Toneladas mensuales comparadas por temporada'
+                    : 'Acumulado mensual industrial vs artesanal'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('archive')}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-300 hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Matriz
+                <ArrowUpRight className="w-3 h-3" />
+              </button>
+            </div>
+
+            <div className="h-[168px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
-                  data={artisanalDailyChartData}
-                  maxBarSize={22}
-                  margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+                  data={chartData}
+                  barGap={2}
+                  barCategoryGap="16%"
+                  margin={{ top: 6, right: 6, left: -12, bottom: 0 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#27272A" vertical={false} />
                   <XAxis
-                    dataKey="fecha"
+                    dataKey="mes"
                     tick={{ fontSize: 10, fill: '#A1A1AA' }}
                     axisLine={{ stroke: '#27272A' }}
                     tickLine={false}
@@ -342,8 +428,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                     tick={{ fontSize: 10, fill: '#A1A1AA' }}
                     axisLine={false}
                     tickLine={false}
+                    tickFormatter={(v) => `${Math.round(v / 1000)}k`}
                   />
                   <Tooltip
+                    cursor={{ fill: 'rgba(255, 255, 255, 0.06)' }}
                     formatter={(value: unknown) => [`${formatTon(Number(value), 1)} ton`, '']}
                     contentStyle={{
                       backgroundColor: 'rgba(9, 9, 11, 0.94)',
@@ -352,117 +440,49 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                       fontSize: '12px',
                       color: '#FFFFFF',
                     }}
-                    labelStyle={{ color: '#E4E4E7', fontWeight: 600 }}
-                    itemStyle={{ color: '#F8FAFC' }}
+                    labelStyle={{ color: '#FFFFFF', fontWeight: 600 }}
+                    itemStyle={{ color: '#FFFFFF' }}
                   />
-                  <Legend wrapperStyle={{ fontSize: '11px', color: '#D4D4D8' }} />
-                  <Bar dataKey="Lota" stackId="art" maxBarSize={22} fill="#0EA5E9" />
-                  <Bar dataKey="S. Vicente" stackId="art" maxBarSize={22} fill="#14B8A6" />
-                  <Bar dataKey="TTP" stackId="art" maxBarSize={22} fill="#F59E0B" />
-                  <Bar dataKey="Jibia" stackId="art" maxBarSize={22} fill="#6366F1" radius={[3, 3, 0, 0]} />
+                  <Legend wrapperStyle={{ fontSize: '10px', color: '#D4D4D8' }} />
+                  {showMultiYearChart ? (
+                    <>
+                      <Bar
+                        dataKey={`Año ${yearsPresent[0]}`}
+                        barSize={8}
+                        maxBarSize={10}
+                        fill="#71717A"
+                        radius={[3, 3, 0, 0]}
+                      />
+                      <Bar
+                        dataKey={`Año ${yearsPresent[yearsPresent.length - 1]}`}
+                        barSize={8}
+                        maxBarSize={10}
+                        fill="#0EA5E9"
+                        radius={[3, 3, 0, 0]}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <Bar
+                        dataKey="Industrial"
+                        barSize={8}
+                        maxBarSize={10}
+                        fill="#0EA5E9"
+                        radius={[3, 3, 0, 0]}
+                      />
+                      <Bar
+                        dataKey="Artesanal"
+                        barSize={8}
+                        maxBarSize={10}
+                        fill="#14B8A6"
+                        radius={[3, 3, 0, 0]}
+                      />
+                    </>
+                  )}
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          )}
-        </div>
-      </div>
-
-      {/* Monthly Evolution or Multi-Year Comparison Chart */}
-      <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-          <div>
-            <h2 className="text-base font-semibold text-white">
-              {showMultiYearChart
-                ? `Comparativa Mensual Acumulada (${yearsPresent.join(' vs ')})`
-                : `Evolución Mensual Industrial vs Artesanal (${selectedYear === 'all' ? activeReport.year : selectedYear})`}
-            </h2>
-            <p className="text-xs text-zinc-400 mt-0.5">
-              {showMultiYearChart
-                ? 'Toneladas mensuales comparadas entre temporadas publicadas'
-                : 'Toneladas mensuales extraídas del resumen anual y reportes diarios acumulados'}
-            </p>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigateTab('archive')}
-            className="inline-flex items-center gap-1 text-xs font-medium text-zinc-300 hover:text-white cursor-pointer"
-          >
-            Ver matriz histórica
-            <ArrowUpRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <div className="h-52 sm:h-56 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={chartData}
-              barGap={3}
-              barCategoryGap="30%"
-              margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
-            >
-              <CartesianGrid strokeDasharray="3 3" stroke="#27272A" vertical={false} />
-              <XAxis
-                dataKey="mes"
-                tick={{ fontSize: 11, fill: '#A1A1AA' }}
-                axisLine={{ stroke: '#27272A' }}
-                tickLine={false}
-              />
-              <YAxis
-                tick={{ fontSize: 11, fill: '#A1A1AA' }}
-                axisLine={false}
-                tickLine={false}
-                tickFormatter={(v) => `${Math.round(v / 1000)}k`}
-              />
-              <Tooltip
-                formatter={(value: unknown) => [`${formatTon(Number(value), 1)} ton`, '']}
-                contentStyle={{
-                  backgroundColor: 'rgba(9, 9, 11, 0.94)',
-                  borderColor: '#3F3F46',
-                  borderRadius: '8px',
-                  fontSize: '12px',
-                  color: '#FFFFFF',
-                }}
-                labelStyle={{ color: '#E4E4E7', fontWeight: 600 }}
-                itemStyle={{ color: '#F8FAFC' }}
-              />
-              <Legend wrapperStyle={{ fontSize: '12px', color: '#D4D4D8' }} />
-              {showMultiYearChart ? (
-                <>
-                  <Bar
-                    dataKey={`Año ${yearsPresent[0]}`}
-                    barSize={10}
-                    maxBarSize={12}
-                    fill="#71717A"
-                    radius={[3, 3, 0, 0]}
-                  />
-                  <Bar
-                    dataKey={`Año ${yearsPresent[yearsPresent.length - 1]}`}
-                    barSize={10}
-                    maxBarSize={12}
-                    fill="#0EA5E9"
-                    radius={[3, 3, 0, 0]}
-                  />
-                </>
-              ) : (
-                <>
-                  <Bar
-                    dataKey="Industrial"
-                    barSize={10}
-                    maxBarSize={12}
-                    fill="#0EA5E9"
-                    radius={[3, 3, 0, 0]}
-                  />
-                  <Bar
-                    dataKey="Artesanal"
-                    barSize={10}
-                    maxBarSize={12}
-                    fill="#14B8A6"
-                    radius={[3, 3, 0, 0]}
-                  />
-                </>
-              )}
-            </BarChart>
-          </ResponsiveContainer>
         </div>
       </div>
     </div>

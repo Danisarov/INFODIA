@@ -121,6 +121,31 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    function isValidWorkspacePresence(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'role', 'online', 'currentView', 'connectedAt', 'lastSeenAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'role', 'online', 'currentView', 'connectedAt', 'lastSeenAt']) &&
+        data.uid is string && data.uid == request.auth.uid && isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.role in ['owner', 'editor', 'viewer'] &&
+        data.online is bool &&
+        data.currentView is string && data.currentView.size() >= 1 && data.currentView.size() <= 60 &&
+        data.connectedAt is timestamp &&
+        data.lastSeenAt is timestamp && data.lastSeenAt == request.time;
+    }
+
+    function isValidWorkspaceActivityLog(data) {
+      return data.keys().hasAll(['logId', 'actorUid', 'actorName', 'actorRole', 'actionType', 'targetLabel', 'details', 'createdAt']) &&
+        data.keys().hasOnly(['logId', 'actorUid', 'actorName', 'actorRole', 'actionType', 'targetLabel', 'details', 'createdAt']) &&
+        data.logId is string && isValidId(data.logId) &&
+        data.actorUid is string && data.actorUid == request.auth.uid && isValidId(data.actorUid) &&
+        data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120 &&
+        data.actorRole in ['owner', 'editor', 'viewer'] &&
+        data.actionType in ['login', 'report_upload', 'report_update', 'report_delete', 'report_print', 'role_change', 'settings_change'] &&
+        data.targetLabel is string && data.targetLabel.size() <= 160 &&
+        data.details is string && data.details.size() >= 1 && data.details.size() <= 300 &&
+        data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
     function isValidInfodiaReport(data) {
       return data.keys().hasAll([
           'reportId', 'reportDate', 'prevDate', 'year', 'month', 'day',
@@ -243,6 +268,7 @@ service cloud.firestore {
           incoming().joinedAt == request.time &&
           (
             (isWorkspaceOwner(workspaceId) && incoming().role == 'owner') ||
+            (isWorkspacePublic(workspaceId) && incoming().role == 'viewer' && !('inviteCode' in incoming())) ||
             (
               'inviteCode' in incoming() &&
               exists(/databases/$(database)/documents/workspaces/$(workspaceId)/invites/$(incoming().inviteCode)) &&
@@ -255,9 +281,57 @@ service cloud.firestore {
           incoming().uid == existing().uid &&
           incoming().joinedAt == existing().joinedAt &&
           isWorkspaceOwner(workspaceId) &&
+          incoming().role in ['editor', 'viewer'] &&
+          existing().role != 'owner' &&
           incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName']);
         allow delete: if isVerifiedEmail() && isValidId(workspaceId) && isValidId(memberId) &&
-          (isWorkspaceOwner(workspaceId) || (memberId == request.auth.uid && existing().role != 'owner'));
+          (
+            (isWorkspaceOwner(workspaceId) && existing().role != 'owner') ||
+            (memberId == request.auth.uid && existing().role != 'owner')
+          );
+      }
+
+      // Live Connected Presence & Last Connection Timestamp
+      match /presence/{memberId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(memberId) && isWorkspaceMember(workspaceId);
+        allow list: if isSignedIn() && isWorkspaceMember(workspaceId);
+        allow create: if isVerifiedEmail() && isValidId(workspaceId) && isValidId(memberId) &&
+          memberId == request.auth.uid &&
+          isWorkspaceMember(workspaceId) &&
+          isValidWorkspacePresence(incoming()) &&
+          incoming().role == workspaceMemberRole(workspaceId) &&
+          incoming().connectedAt == request.time;
+        allow update: if isVerifiedEmail() && isValidId(workspaceId) && isValidId(memberId) &&
+          memberId == request.auth.uid &&
+          isWorkspaceMember(workspaceId) &&
+          isValidWorkspacePresence(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().role == workspaceMemberRole(workspaceId) &&
+          (
+            incoming().connectedAt == existing().connectedAt ||
+            (existing().online == false && incoming().online == true && incoming().connectedAt == request.time)
+          ) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'online', 'currentView', 'connectedAt', 'lastSeenAt']);
+        allow delete: if isVerifiedEmail() && isValidId(workspaceId) && isValidId(memberId) &&
+          isWorkspaceOwner(workspaceId);
+      }
+
+      // Immutable Login & Modification Audit History
+      match /activityLogs/{logId} {
+        allow get: if isSignedIn() && isValidId(workspaceId) && isValidId(logId) && isWorkspaceMember(workspaceId);
+        allow list: if isSignedIn() && isWorkspaceMember(workspaceId);
+        allow create: if isVerifiedEmail() && isValidId(workspaceId) && isValidId(logId) &&
+          isWorkspaceMember(workspaceId) &&
+          isValidWorkspaceActivityLog(incoming()) &&
+          incoming().logId == logId &&
+          incoming().actorRole == workspaceMemberRole(workspaceId) &&
+          (
+            incoming().actionType in ['login', 'report_print'] ||
+            (incoming().actionType in ['report_upload', 'report_update'] && incoming().actorRole in ['owner', 'editor']) ||
+            incoming().actorRole == 'owner'
+          );
+        allow update: if false;
+        allow delete: if false;
       }
 
       // Workspace Invite Tokens (get only by exact inviteCode; never list)
@@ -306,7 +380,7 @@ service cloud.firestore {
           ]) &&
           isWorkspaceEditor(workspaceId);
         allow delete: if isVerifiedEmail() && isValidId(workspaceId) && isValidId(reportId) &&
-          isWorkspaceEditor(workspaceId);
+          isWorkspaceOwner(workspaceId);
       }
 
       // Original INFODIA source files stored separately for on-demand historical viewing/download
@@ -331,7 +405,7 @@ service cloud.firestore {
           ]) &&
           isWorkspaceEditor(workspaceId);
         allow delete: if isVerifiedEmail() && isValidId(workspaceId) && isValidId(reportId) &&
-          isWorkspaceEditor(workspaceId);
+          isWorkspaceOwner(workspaceId);
       }
     }
   }

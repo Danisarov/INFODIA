@@ -33,6 +33,8 @@ interface InfodiaPdfViewerModalProps {
   workspaceId: string;
   report: InfodiaReportDoc | null;
   allReports?: InfodiaReportDoc[];
+  canPrint?: boolean;
+  onRecordPrint?: (targetLabel: string, details: string) => void;
   onClose: () => void;
   onOpenInDashboard?: (reportId: string) => void;
 }
@@ -46,6 +48,8 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
   workspaceId,
   report,
   allReports,
+  canPrint = true,
+  onRecordPrint,
   onClose,
   onOpenInDashboard,
 }) => {
@@ -305,20 +309,32 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
   const hasOriginalExcel = Boolean(originalFile && originalFile.sourceFormat === 'excel');
 
   const handleDownloadPdf = () => {
-    if (!activePdfPayload) return;
+    if (!activePdfPayload || !canPrint) return;
+    onRecordPrint?.(
+      `${report.reportDate} · ${activePdfPayload.fileName}`,
+      'Descargó PDF INFODIA desde visor'
+    );
     downloadBinaryFile(activePdfPayload.bytes, activePdfPayload.fileName, 'application/pdf');
   };
 
   const handleDownloadOriginalExcel = () => {
-    if (!originalFile) return;
+    if (!originalFile || !canPrint) return;
+    onRecordPrint?.(
+      `${report.reportDate} · ${originalFile.fileName}`,
+      'Descargó Excel original INFODIA'
+    );
     const bytes = base64ToUint8Array(originalFile.base64Data);
     downloadBinaryFile(bytes, originalFile.fileName, originalFile.mimeType);
   };
 
   const handlePrintDocumentOnly = async () => {
-    if (!activePdfPayload || printing) return;
+    if (!activePdfPayload || printing || !canPrint) return;
     setPrinting(true);
     try {
+      onRecordPrint?.(
+        `${report.reportDate} (Folio N° ${folioCode || report.reportDate})`,
+        'Imprimió documento PDF INFODIA'
+      );
       const renderedCanvases = Array.from(
         canvasContainerRef.current?.querySelectorAll('canvas') || []
       );
@@ -477,50 +493,60 @@ export const InfodiaPdfViewerModal: React.FC<InfodiaPdfViewerModalProps> = ({
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={handleDownloadPdf}
-              disabled={!activePdfPayload}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-zinc-800 border border-zinc-600/70 text-white font-medium hover:bg-zinc-700 cursor-pointer disabled:opacity-50"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Descargar PDF
-            </button>
+            {canPrint && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleDownloadPdf}
+                  disabled={!activePdfPayload}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-zinc-800 border border-zinc-600/70 text-white font-medium hover:bg-zinc-700 cursor-pointer disabled:opacity-50"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Descargar PDF
+                </button>
 
-            {hasOriginalExcel && (
-              <button
-                type="button"
-                onClick={handleDownloadOriginalExcel}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900/85 border border-zinc-700/80 text-zinc-100 hover:bg-zinc-800 cursor-pointer"
-              >
-                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
-                Original Excel
-              </button>
+                {hasOriginalExcel && (
+                  <button
+                    type="button"
+                    onClick={handleDownloadOriginalExcel}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900/85 border border-zinc-700/80 text-zinc-100 hover:bg-zinc-800 cursor-pointer"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+                    Original Excel
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onRecordPrint?.(
+                      `${report.reportDate} (Excel)`,
+                      'Exportó reporte INFODIA a Excel'
+                    );
+                    exportReportsToExcel([report], `INFODIA_${report.reportDate}`);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900/85 border border-zinc-700/80 text-zinc-100 hover:bg-zinc-800 cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+                  Exportar Excel
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handlePrintDocumentOnly}
+                  disabled={!activePdfPayload || printing}
+                  title="Imprimir solo el documento completo sin bordes (horizontal, 2 páginas)"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-700 border border-zinc-500 text-white font-medium hover:bg-zinc-600 disabled:opacity-50 cursor-pointer"
+                >
+                  {printing ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-200" />
+                  ) : (
+                    <Printer className="w-3.5 h-3.5 text-zinc-200" />
+                  )}
+                  {printing ? 'Preparando...' : 'Imprimir'}
+                </button>
+              </>
             )}
-
-            <button
-              type="button"
-              onClick={() => exportReportsToExcel([report], `INFODIA_${report.reportDate}`)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900/85 border border-zinc-700/80 text-zinc-100 hover:bg-zinc-800 cursor-pointer"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
-              Exportar Excel
-            </button>
-
-            <button
-              type="button"
-              onClick={handlePrintDocumentOnly}
-              disabled={!activePdfPayload || printing}
-              title="Imprimir solo el documento completo sin bordes (horizontal, 2 páginas)"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-700 border border-zinc-500 text-white font-medium hover:bg-zinc-600 disabled:opacity-50 cursor-pointer"
-            >
-              {printing ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-zinc-200" />
-              ) : (
-                <Printer className="w-3.5 h-3.5 text-zinc-200" />
-              )}
-              {printing ? 'Preparando...' : 'Imprimir'}
-            </button>
           </div>
         </div>
 

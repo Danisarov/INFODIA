@@ -8,17 +8,26 @@ import {
 import { formatDateEs, formatInt, formatPct, formatTon } from '../utils/formatters';
 import { getPamBadgeClasses, getPamChartPalette } from '../utils/pamColors';
 import { BarChart3D, PieChart3D, type Bar3DItem, type Pie3DSlice } from './Charts3D';
+import { AnnualChileMapPanel } from './AnnualChileMapPanel';
 
 interface AnnualGlobalViewProps {
+  workspaceId: string;
   activeReport: InfodiaReportDoc;
   allReports: InfodiaReportDoc[];
   selectedYear: number | 'all';
+  canPrint?: boolean;
+  onRecordPrint?: (targetLabel: string, details: string) => void;
+  onSelectReport?: (reportId: string) => void;
 }
 
 export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
+  workspaceId,
   activeReport,
   allReports,
   selectedYear,
+  canPrint = true,
+  onRecordPrint,
+  onSelectReport,
 }) => {
   const availableYears = useMemo(
     () => Array.from(new Set(allReports.map((r) => r.year))).sort((a, b) => a - b),
@@ -432,6 +441,17 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Interactive Detailed Map of Chile (Relief, Regions, 346 Comunas, Coordinates & Annual PAM Fleet) */}
+      <AnnualChileMapPanel
+        workspaceId={workspaceId}
+        allReports={allReports}
+        selectedYear={selectedYear}
+        focusYear={focusReport.year}
+        canPrint={canPrint}
+        onRecordPrint={onRecordPrint}
+        onSelectReport={onSelectReport}
+      />
 
       {/* 3D Bar Charts Row */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">

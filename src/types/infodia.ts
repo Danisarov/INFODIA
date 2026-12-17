@@ -170,13 +170,53 @@ export interface InfodiaReportFileDoc {
   updatedAt?: unknown;
 }
 
+export type WorkspaceRole = 'owner' | 'editor' | 'viewer';
+
 export interface WorkspaceInfo {
   workspaceId: string;
   name: string;
   ownerId: string;
   shareCode: string;
   publicRead?: boolean;
-  role: 'owner' | 'editor' | 'viewer';
+  role: WorkspaceRole;
+}
+
+export interface WorkspaceMemberDoc {
+  uid: string;
+  displayName: string;
+  role: WorkspaceRole;
+  inviteCode?: string;
+  joinedAt?: unknown;
+}
+
+export interface WorkspacePresenceDoc {
+  uid: string;
+  displayName: string;
+  role: WorkspaceRole;
+  online: boolean;
+  currentView: string;
+  connectedAt?: unknown;
+  lastSeenAt?: unknown;
+}
+
+export type ActivityActionType =
+  | 'login'
+  | 'report_upload'
+  | 'report_update'
+  | 'report_delete'
+  | 'report_print'
+  | 'role_change'
+  | 'settings_change';
+
+export interface WorkspaceActivityLogDoc {
+  logId: string;
+  actorUid: string;
+  actorName: string;
+  actorRole: WorkspaceRole;
+  actionType: ActivityActionType;
+  targetLabel: string;
+  details: string;
+  createdAt?: unknown;
 }
 
 export const MONTH_NAMES_ES = [
