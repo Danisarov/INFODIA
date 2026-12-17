@@ -944,6 +944,7 @@ export default function App() {
                 activeReport={activeReport}
                 allReports={reports}
                 selectedYear={selectedYear}
+                canEdit={canEdit}
                 canPrint={canPrint}
                 onRecordPrint={handleRecordPrint}
                 onSelectReport={handleSelectHistoricalReport}

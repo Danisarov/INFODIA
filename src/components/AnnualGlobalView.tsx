@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { BarChart3, PieChart, Layers, Ship, Anchor, Factory } from 'lucide-react';
+import { BarChart3, Check, FileSpreadsheet, PieChart, Layers, Ship, Anchor, Factory } from 'lucide-react';
 import {
   MONTH_NAMES_ES,
   MONTH_SHORT_ES,
   type InfodiaReportDoc,
 } from '../types/infodia';
 import { formatDateEs, formatInt, formatPct, formatTon } from '../utils/formatters';
+import { exportAnnualInfodiaDatabase } from '../utils/annualExcelExport';
 import { getPamBadgeClasses, getPamChartPalette, normalizePamCanonicalName } from '../utils/pamColors';
 import { BarChart3D, PieChart3D, type Bar3DItem, type Pie3DSlice } from './Charts3D';
 import { AnnualChileMapPanel } from './AnnualChileMapPanel';
@@ -15,6 +16,7 @@ interface AnnualGlobalViewProps {
   activeReport: InfodiaReportDoc;
   allReports: InfodiaReportDoc[];
   selectedYear: number | 'all';
+  canEdit?: boolean;
   canPrint?: boolean;
   onRecordPrint?: (targetLabel: string, details: string) => void;
   onSelectReport?: (reportId: string) => void;
@@ -25,6 +27,7 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
   activeReport,
   allReports,
   selectedYear,
+  canEdit = false,
   canPrint = true,
   onRecordPrint,
   onSelectReport,
@@ -35,6 +38,8 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
   );
 
   const [barMode, setBarMode] = useState<'fleet' | 'years'>('fleet');
+  const [exportingDb, setExportingDb] = useState(false);
+  const [exportedSuccess, setExportedSuccess] = useState(false);
 
   // Latest report per year (contains the cumulative annual figures for that year)
   const latestByYear = useMemo(() => {
@@ -359,6 +364,38 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
   const indSharePct = globalTotals.general > 0 ? (globalTotals.industrial / globalTotals.general) * 100 : 0;
   const artSharePct = globalTotals.general > 0 ? (globalTotals.artesanal / globalTotals.general) * 100 : 0;
 
+  const annualReportsInScope = useMemo(() => {
+    if (selectedYear === 'all' && availableYears.length > 1) {
+      return allReports;
+    }
+    return allReports.filter((r) => r.year === focusReport.year);
+  }, [allReports, availableYears.length, focusReport.year, selectedYear]);
+
+  const exportScopeLabel =
+    selectedYear === 'all' && availableYears.length > 1
+      ? `${availableYears[0]}–${availableYears[availableYears.length - 1]}`
+      : String(focusReport.year);
+
+  const handleExportAnnualDatabase = () => {
+    if (!canEdit || exportingDb || annualReportsInScope.length === 0) return;
+    setExportingDb(true);
+    try {
+      const result = exportAnnualInfodiaDatabase(allReports, {
+        focusYear: focusReport.year,
+        selectedYear,
+        allReports,
+      });
+      onRecordPrint?.(
+        `Base de Datos Anual ${exportScopeLabel} (.xlsx)`,
+        `Descargó planilla consolidada día a día (${result.reportCount} INFODIAS, ${result.sheetCount} hojas)`
+      );
+      setExportedSuccess(true);
+      setTimeout(() => setExportedSuccess(false), 2600);
+    } finally {
+      setExportingDb(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -373,13 +410,38 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
               : `Análisis Global Anual ${focusReport.year}`}
           </h1>
         </div>
-        <div className="flex items-center gap-2 text-xs text-zinc-300 bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 px-3 py-1.5 rounded-lg">
-          <Layers className="w-3.5 h-3.5 text-zinc-300" />
-          <span>
-            {selectedYear === 'all'
-              ? `${latestByYear.size} ${latestByYear.size === 1 ? 'año consolidado' : 'años consolidados'}`
-              : `Año base ${focusReport.year}`}
-          </span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {canEdit && (
+            <button
+              type="button"
+              disabled={exportingDb || annualReportsInScope.length === 0}
+              onClick={handleExportAnnualDatabase}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-emerald-700/85 hover:bg-emerald-600 border border-emerald-500/60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+              title="Descargar base de datos completa día a día en hoja de cálculo Excel (Solo Editor y Administrador)"
+            >
+              {exportedSuccess ? (
+                <Check className="w-4 h-4 shrink-0 text-emerald-200" />
+              ) : (
+                <FileSpreadsheet className="w-4 h-4 shrink-0" />
+              )}
+              <span>
+                {exportingDb
+                  ? 'Generando planilla...'
+                  : exportedSuccess
+                  ? 'Base de datos descargada'
+                  : `Descargar Base de Datos ${exportScopeLabel} (.xlsx)`}
+              </span>
+            </button>
+          )}
+          <div className="flex items-center gap-2 text-xs text-zinc-300 bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 px-3 py-2 rounded-lg whitespace-nowrap shrink-0">
+            <Layers className="w-3.5 h-3.5 text-zinc-300" />
+            <span className="tabular-nums">
+              {selectedYear === 'all'
+                ? `${latestByYear.size} ${latestByYear.size === 1 ? 'año consolidado' : 'años consolidados'}`
+                : `Año base ${focusReport.year}`}{' '}
+              · {annualReportsInScope.length} INFODIAS
+            </span>
+          </div>
         </div>
       </div>
 
