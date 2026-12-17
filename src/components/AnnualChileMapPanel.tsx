@@ -22,11 +22,17 @@ import { MONTH_NAMES_ES, type InfodiaReportDoc, type PamVessel } from '../types/
 import {
   analyzePamQth,
   formatDms,
+  normalizePamQthCode,
   type QthAnalysisResult,
 } from '../utils/chileCoastQth';
 import { computeInfodiaFolioCode, formatInfodiaFolioLabel } from '../utils/folio';
 import { formatDateEs, formatInt, formatPct, formatTon } from '../utils/formatters';
-import { getPamBadgeClasses, getPamChartPalette } from '../utils/pamColors';
+import {
+  getPamBadgeClasses,
+  getPamChartPalette,
+  normalizePamCanonicalName,
+  sortCanonicalPamNames,
+} from '../utils/pamColors';
 import { AnnualInfodiaReportModal } from './AnnualInfodiaReportModal';
 import { InfodiaPdfViewerModal } from './InfodiaPdfViewerModal';
 
@@ -212,15 +218,15 @@ export const AnnualChileMapPanel: React.FC<AnnualChileMapPanelProps> = ({
 
   const regionsGeo = useMemo(() => buildRegionsFeatureCollection(), []);
 
-  // All PAM names across all reports in the workspace
+  // Canonical 4 PAM vessel names across all reports in the workspace
   const allPamNames = useMemo(() => {
-    const names = new Set<string>();
+    const rawNames: string[] = [];
     allReports.forEach((r) => {
       r.pamFleet.forEach((v) => {
-        if (v.pam) names.add(v.pam);
+        if (v.pam) rawNames.push(v.pam);
       });
     });
-    return Array.from(names);
+    return sortCanonicalPamNames(rawNames);
   }, [allReports]);
 
   // Build all plotted PAM positions across the filtered year/month/vessel
@@ -253,13 +259,15 @@ export const AnnualChileMapPanel: React.FC<AnnualChileMapPanelProps> = ({
       const folioLabel = formatInfodiaFolioLabel(report, allReports);
 
       report.pamFleet.forEach((vessel) => {
-        if (pamFilter !== 'all' && vessel.pam !== pamFilter) return;
+        const canonicalPam = normalizePamCanonicalName(vessel.pam);
+        if (!canonicalPam) return;
+        if (pamFilter !== 'all' && canonicalPam !== pamFilter) return;
 
-        const geo = analyzePamQth(vessel.pam, vessel.qth, vessel.condicion);
+        const geo = analyzePamQth(canonicalPam, vessel.qth, vessel.condicion);
         if (geo.lat === null || geo.lon === null) return;
 
         if (q) {
-          const haystack = `${report.reportDate} ${folioCode} ${vessel.pam} ${vessel.patron} ${geo.rawQth} ${geo.sector} ${geo.comuna} ${geo.region} ${vessel.condicion}`
+          const haystack = `${report.reportDate} ${folioCode} ${canonicalPam} ${vessel.patron} ${geo.rawQth} ${geo.sector} ${geo.comuna} ${geo.region} ${vessel.condicion}`
             .normalize('NFD')
             .replace(/[\u0300-\u036f]/g, '')
             .toUpperCase();
@@ -267,13 +275,13 @@ export const AnnualChileMapPanel: React.FC<AnnualChileMapPanelProps> = ({
         }
 
         rawPoints.push({
-          id: `${report.reportId}__${vessel.pam}`,
+          id: `${report.reportId}__${canonicalPam}`,
           report,
           folioCode,
           folioLabel,
-          vessel,
+          vessel: { ...vessel, pam: canonicalPam, qth: geo.rawQth },
           geo,
-          palette: getPamChartPalette(vessel.pam),
+          palette: getPamChartPalette(canonicalPam),
           spotKey: `${geo.lat.toFixed(3)}_${geo.lon.toFixed(3)}`,
         });
       });
@@ -1413,37 +1421,41 @@ export const AnnualChileMapPanel: React.FC<AnnualChileMapPanelProps> = ({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-zinc-800/70">
-                        {selectedPoint.report.pamFleet.map((v, idx) => (
-                          <tr
-                            key={`${v.pam}_${idx}`}
-                            onClick={() => {
-                              const match = pointsNewestFirst.find(
-                                (p) =>
-                                  p.report.reportId === selectedPoint.report.reportId &&
-                                  p.vessel.pam === v.pam
-                              );
-                              if (match) handleInspectPoint(match);
-                            }}
-                            className={`cursor-pointer transition-colors ${
-                              v.pam === selectedPoint.vessel.pam
-                                ? 'bg-zinc-800/70'
-                                : 'hover:bg-zinc-900'
-                            }`}
-                          >
-                            <td className="py-1.5 px-2.5 font-semibold text-white whitespace-nowrap">
-                              {v.pam}
-                            </td>
-                            <td className="py-1.5 px-2 font-mono text-zinc-300 whitespace-nowrap">
-                              {v.qth || '—'}
-                            </td>
-                            <td className="py-1.5 px-2 text-zinc-300 max-w-[140px] truncate">
-                              {v.condicion || '—'}
-                            </td>
-                            <td className="py-1.5 px-2.5 text-right font-mono text-zinc-200 whitespace-nowrap">
-                              {formatTon(v.totalAnual, 0)} t
-                            </td>
-                          </tr>
-                        ))}
+                        {selectedPoint.report.pamFleet.map((v, idx) => {
+                          const canonicalName = normalizePamCanonicalName(v.pam);
+                          const normalizedQth = normalizePamQthCode(v.qth, v.condicion);
+                          return (
+                            <tr
+                              key={`${canonicalName}_${idx}`}
+                              onClick={() => {
+                                const match = pointsNewestFirst.find(
+                                  (p) =>
+                                    p.report.reportId === selectedPoint.report.reportId &&
+                                    p.vessel.pam === canonicalName
+                                );
+                                if (match) handleInspectPoint(match);
+                              }}
+                              className={`cursor-pointer transition-colors ${
+                                canonicalName === selectedPoint.vessel.pam
+                                  ? 'bg-zinc-800/70'
+                                  : 'hover:bg-zinc-900'
+                              }`}
+                            >
+                              <td className="py-1.5 px-2.5 font-semibold text-white whitespace-nowrap">
+                                {canonicalName}
+                              </td>
+                              <td className="py-1.5 px-2 font-mono text-zinc-300 whitespace-nowrap">
+                                {normalizedQth || '—'}
+                              </td>
+                              <td className="py-1.5 px-2 text-zinc-300 max-w-[140px] truncate">
+                                {v.condicion || '—'}
+                              </td>
+                              <td className="py-1.5 px-2.5 text-right font-mono text-zinc-200 whitespace-nowrap">
+                                {formatTon(v.totalAnual, 0)} t
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -1468,7 +1480,9 @@ export const AnnualChileMapPanel: React.FC<AnnualChileMapPanelProps> = ({
                         <tbody className="divide-y divide-zinc-800/70">
                           {selectedPoint.report.descargasPam.slice(0, 8).map((d, idx) => (
                             <tr key={`${d.barco}_${idx}`}>
-                              <td className="py-1.5 px-2.5 text-white font-medium">{d.barco}</td>
+                              <td className="py-1.5 px-2.5 text-white font-medium">
+                                {normalizePamCanonicalName(d.barco)}
+                              </td>
                               <td className="py-1.5 px-2 font-mono text-zinc-300">
                                 {d.fecha} {d.hora}
                               </td>

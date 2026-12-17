@@ -36,7 +36,7 @@ import {
   normalizeFleetText,
   preloadAllBrandLogos,
 } from '../utils/pesqueraLogos';
-import { getPamBadgeClasses } from '../utils/pamColors';
+import { getPamBadgeClasses, normalizePamCanonicalName } from '../utils/pamColors';
 import { FleetCoastMapPanel } from './FleetCoastMapPanel';
 
 interface InfodiaCorporateSheetProps {
@@ -617,20 +617,21 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
                   </tr>
                 ) : (
                   pamFleet.map((v, idx) => {
-                    const geo = analyzePamQth(v.pam, v.qth, v.condicion);
+                    const canonicalPam = normalizePamCanonicalName(v.pam);
+                    const geo = analyzePamQth(canonicalPam, v.qth, v.condicion);
                     return (
-                      <tr key={`${v.pam}_${idx}`} className="hover:bg-zinc-800/35 transition-colors">
+                      <tr key={`${canonicalPam}_${idx}`} className="hover:bg-zinc-800/35 transition-colors">
                         <td className="py-2 px-3 whitespace-nowrap">
                           <span
-                            className={`inline-flex items-center justify-center min-w-[104px] px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wide ${getPamBadgeClasses(v.pam)}`}
+                            className={`inline-flex items-center justify-center min-w-[104px] px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wide ${getPamBadgeClasses(canonicalPam)}`}
                           >
-                            {v.pam}
+                            {canonicalPam}
                           </span>
                         </td>
                         <td className="py-2 px-3 text-zinc-200 whitespace-nowrap font-medium">{v.patron || '—'}</td>
                         <td className="py-2 px-3 font-mono text-zinc-300 whitespace-nowrap">{v.etd || '—'}</td>
                         <td className="py-2 px-3 font-mono text-zinc-200 whitespace-nowrap">
-                          <span>{v.qth || '—'}</span>
+                          <span>{geo.rawQth || '—'}</span>
                           {geo.status === 'coords' && geo.distanceNm !== null ? (
                             <span className="block font-sans text-[10px] text-zinc-400">
                               {geo.distanceNm.toFixed(1)} mn · {geo.comuna}
@@ -715,13 +716,15 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
                         </td>
                       </tr>
                     ) : (
-                      descargasPam.map((d, idx) => (
-                        <tr key={`${d.barco}_${d.fecha}_${idx}`} className="hover:bg-zinc-800/35">
+                      descargasPam.map((d, idx) => {
+                        const canonicalBarco = normalizePamCanonicalName(d.barco);
+                        return (
+                        <tr key={`${canonicalBarco}_${d.fecha}_${idx}`} className="hover:bg-zinc-800/35">
                           <td className="py-1.5 px-2.5 whitespace-nowrap">
                             <span
-                              className={`inline-flex items-center justify-center min-w-[90px] px-2 py-0.5 rounded text-[10px] font-bold uppercase ${getPamBadgeClasses(d.barco)}`}
+                              className={`inline-flex items-center justify-center min-w-[90px] px-2 py-0.5 rounded text-[10px] font-bold uppercase ${getPamBadgeClasses(canonicalBarco)}`}
                             >
-                              {d.barco}
+                              {canonicalBarco}
                             </span>
                           </td>
                           <td className="py-1.5 px-2 font-mono text-zinc-300 whitespace-nowrap">{d.fecha}</td>
@@ -733,7 +736,8 @@ export const InfodiaCorporateSheet: React.FC<InfodiaCorporateSheetProps> = ({
                           <td className="py-1.5 px-2 text-right font-mono text-zinc-300">{formatTon(d.landes)}</td>
                           <td className="py-1.5 px-2.5 text-right font-mono text-zinc-200">{formatTon(d.congelado)}</td>
                         </tr>
-                      ))
+                        );
+                      })
                     )}
                   </tbody>
                   {descargasPam.length > 0 && (

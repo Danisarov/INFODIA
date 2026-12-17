@@ -24,7 +24,7 @@ import {
   type LatLon,
 } from '../utils/chileCoastQth';
 import { formatDateEs } from '../utils/formatters';
-import { getPamBadgeClasses, getPamChartPalette } from '../utils/pamColors';
+import { getPamBadgeClasses, getPamChartPalette, normalizePamCanonicalName } from '../utils/pamColors';
 
 interface FleetCoastMapPanelProps {
   report: InfodiaReportDoc;
@@ -295,10 +295,14 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
   }, []);
 
   const fleetGeo = useMemo(() => {
-    return report.pamFleet.map((v) => ({
-      vessel: v,
-      geo: analyzePamQth(v.pam, v.qth, v.condicion),
-    }));
+    return report.pamFleet.map((v) => {
+      const canonicalPam = normalizePamCanonicalName(v.pam);
+      const geo = analyzePamQth(canonicalPam, v.qth, v.condicion);
+      return {
+        vessel: { ...v, pam: canonicalPam, qth: geo.rawQth },
+        geo,
+      };
+    });
   }, [report.pamFleet]);
 
   // Unique signature of the published INFODIA report + vessel QTH coordinates

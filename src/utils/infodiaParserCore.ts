@@ -1,5 +1,7 @@
 import type * as XlsxType from 'xlsx';
 import type { InfodiaReportPayload } from '../types/infodia';
+import { normalizePamQthCode } from './chileCoastQth';
+import { normalizePamCanonicalName } from './pamColors';
 
 export type XlsxModule = typeof XlsxType;
 
@@ -1453,26 +1455,30 @@ export function normalizeInfodiaReport(
   const at = (raw.artesanalesTotales as Record<string, unknown>) || {};
 
   const pamFleet = Array.isArray(raw.pamFleet)
-    ? raw.pamFleet.slice(0, 30).map((r: Record<string, unknown>) => ({
-        pam: safeStr(r?.pam, 60),
-        patron: safeStr(r?.patron, 80),
-        etd: safeStr(r?.etd, 40),
-        qth: safeStr(r?.qth, 60),
-        condicion: safeStr(r?.condicion, 200),
-        jurelMensual: safeNum(r?.jurelMensual),
-        cabMensual: safeNum(r?.cabMensual),
-        otrosMensual: safeNum(r?.otrosMensual),
-        jurelAnual: safeNum(r?.jurelAnual),
-        caballaAnual: safeNum(r?.caballaAnual),
-        otrosAnual: safeNum(r?.otrosAnual),
-        totalAnual: safeNum(r?.totalAnual),
-        mareasAnuales: Math.round(safeNum(r?.mareasAnuales)),
-      }))
+    ? raw.pamFleet.slice(0, 30).map((r: Record<string, unknown>) => {
+        const cond = safeStr(r?.condicion, 200);
+        const qth = normalizePamQthCode(safeStr(r?.qth, 60), cond);
+        return {
+          pam: normalizePamCanonicalName(safeStr(r?.pam, 60)),
+          patron: safeStr(r?.patron, 80),
+          etd: safeStr(r?.etd, 40),
+          qth,
+          condicion: cond,
+          jurelMensual: safeNum(r?.jurelMensual),
+          cabMensual: safeNum(r?.cabMensual),
+          otrosMensual: safeNum(r?.otrosMensual),
+          jurelAnual: safeNum(r?.jurelAnual),
+          caballaAnual: safeNum(r?.caballaAnual),
+          otrosAnual: safeNum(r?.otrosAnual),
+          totalAnual: safeNum(r?.totalAnual),
+          mareasAnuales: Math.round(safeNum(r?.mareasAnuales)),
+        };
+      })
     : [];
 
   const descargasPam = Array.isArray(raw.descargasPam)
     ? raw.descargasPam.slice(0, 60).map((r: Record<string, unknown>) => ({
-        barco: safeStr(r?.barco, 60),
+        barco: normalizePamCanonicalName(safeStr(r?.barco, 60)),
         fecha: safeStr(r?.fecha, 24),
         hora: safeStr(r?.hora, 16),
         anunciado: safeNum(r?.anunciado),

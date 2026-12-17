@@ -6,7 +6,7 @@ import {
   type InfodiaReportDoc,
 } from '../types/infodia';
 import { formatDateEs, formatInt, formatPct, formatTon } from '../utils/formatters';
-import { getPamBadgeClasses, getPamChartPalette } from '../utils/pamColors';
+import { getPamBadgeClasses, getPamChartPalette, normalizePamCanonicalName } from '../utils/pamColors';
 import { BarChart3D, PieChart3D, type Bar3DItem, type Pie3DSlice } from './Charts3D';
 import { AnnualChileMapPanel } from './AnnualChileMapPanel';
 
@@ -271,12 +271,15 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
 
   // 3D Bar Chart #2 items: Annual Capture by PAM Vessel (using the 4 exact PAM colors!)
   const pam3DBarItems: Bar3DItem[] = useMemo(() => {
-    return focusReport.pamFleet.map((v) => ({
-      label: v.pam,
-      subLabel: `${v.pam} · ${v.mareasAnuales} mareas en ${focusReport.year}`,
-      values: { total: v.totalAnual },
-      customColors: { total: getPamChartPalette(v.pam) },
-    }));
+    return focusReport.pamFleet.map((v) => {
+      const canonicalPam = normalizePamCanonicalName(v.pam);
+      return {
+        label: canonicalPam,
+        subLabel: `${canonicalPam} · ${v.mareasAnuales} mareas en ${focusReport.year}`,
+        values: { total: v.totalAnual },
+        customColors: { total: getPamChartPalette(canonicalPam) },
+      };
+    });
   }, [focusReport]);
 
   // 3D Pie Chart #1: Global Species Composition (Grays/Silvers/Neutrals — zero celeste)
@@ -318,9 +321,10 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
   // 3D Pie Chart #2: PAM Fleet Participation (using the 4 exact PAM spreadsheet colors!)
   const pamPieSlices: Pie3DSlice[] = useMemo(() => {
     return focusReport.pamFleet.map((v) => {
-      const p = getPamChartPalette(v.pam);
+      const canonicalPam = normalizePamCanonicalName(v.pam);
+      const p = getPamChartPalette(canonicalPam);
       return {
-        label: v.pam,
+        label: canonicalPam,
         value: v.totalAnual,
         topColor: p.topColor,
         sideColor: p.sideColor,
@@ -609,14 +613,15 @@ export const AnnualGlobalView: React.FC<AnnualGlobalViewProps> = ({
               </thead>
               <tbody className="divide-y divide-zinc-800/80">
                 {focusReport.pamFleet.map((v, i) => {
+                  const canonicalPam = normalizePamCanonicalName(v.pam);
                   const avg = v.mareasAnuales > 0 ? v.totalAnual / v.mareasAnuales : 0;
                   return (
-                    <tr key={`${v.pam}_${i}`} className="hover:bg-zinc-900/60">
+                    <tr key={`${canonicalPam}_${i}`} className="hover:bg-zinc-900/60">
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center justify-center min-w-[104px] px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wide ${getPamBadgeClasses(v.pam)}`}
+                          className={`inline-flex items-center justify-center min-w-[104px] px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wide ${getPamBadgeClasses(canonicalPam)}`}
                         >
-                          {v.pam}
+                          {canonicalPam}
                         </span>
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono text-zinc-300">

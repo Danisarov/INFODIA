@@ -4,12 +4,13 @@ import { CHILE_REGIONS_GEO } from '../data/chileRegionsGeo';
 import type { InfodiaReportDoc, InfodiaReportFileDoc } from '../types/infodia';
 import { formatDateEs, formatInt, formatPct, formatTon } from './formatters';
 import { computeInfodiaFolioCode } from './folio';
-import { getPamPdfFillRgb } from './pamColors';
+import { getPamPdfFillRgb, normalizePamCanonicalName } from './pamColors';
 import { groupThirdPartyFleet } from './pesqueraLogos';
 import {
   CHILE_COASTAL_LANDMARKS,
   CHILE_ISLAND_POLYGONS,
   analyzePamQth,
+  normalizePamQthCode,
 } from './chileCoastQth';
 
 export interface PdfBrandingOptions {
@@ -285,10 +286,14 @@ function drawPamCoastMap(
   doc.setFontSize(7.2);
   doc.text('MAPA COSTA QTH — FLOTA PAM PROPIA', startX + 2.8, startY + 4.3);
 
-  const fleetGeo = report.pamFleet.map((v) => ({
-    vessel: v,
-    geo: analyzePamQth(v.pam, v.qth, v.condicion),
-  }));
+  const fleetGeo = report.pamFleet.map((v) => {
+    const canonicalPam = normalizePamCanonicalName(v.pam);
+    const geo = analyzePamQth(canonicalPam, v.qth, v.condicion);
+    return {
+      vessel: { ...v, pam: canonicalPam, qth: geo.rawQth },
+      geo,
+    };
+  });
 
   const pts: Array<{ lat: number; lon: number }> = [];
   fleetGeo.forEach(({ geo }) => {
@@ -562,9 +567,9 @@ export function generateInfodiaPdfBytes(
     head: [['PAM', 'Patrón', 'QTH', 'Condición', 'Jurel Mes', 'Total Año', 'Mar.']],
     body: report.pamFleet.length
       ? report.pamFleet.slice(0, 8).map((v) => [
-          v.pam,
+          normalizePamCanonicalName(v.pam),
           v.patron || '—',
-          v.qth || '—',
+          normalizePamQthCode(v.qth, v.condicion) || '—',
           v.condicion || '—',
           formatTon(v.jurelMensual, 1),
           formatTon(v.totalAnual, 1),
@@ -698,7 +703,7 @@ export function generateInfodiaPdfBytes(
     head: [['Barco', 'Fecha / Hora', 'Anunc.', 'Captura (t)', 'I. Quihua', 'Cong.', 'Otros']],
     body: report.descargasPam.length
       ? report.descargasPam.slice(0, 12).map((d) => [
-          d.barco,
+          normalizePamCanonicalName(d.barco),
           `${d.fecha} ${d.hora}`.trim(),
           String(d.anunciado),
           formatTon(d.capturaTon, 1),

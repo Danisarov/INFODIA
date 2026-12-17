@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import type { InfodiaReportDoc } from '../types/infodia';
 import { formatDateEs, formatTon } from '../utils/formatters';
-import { getPamBadgeClasses, getPamChartPalette } from '../utils/pamColors';
+import { getPamBadgeClasses, getPamChartPalette, normalizePamCanonicalName } from '../utils/pamColors';
 import { BarChart3D, PieChart3D, type Bar3DItem, type Pie3DSlice } from './Charts3D';
 import { InfodiaPdfViewerModal } from './InfodiaPdfViewerModal';
 
@@ -186,17 +186,20 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
 
   // Chart 1 (Day Only): Descargas PAM del Día (Anunciado vs Captura Real)
   const dayLandingsBarItems: Bar3DItem[] = useMemo(() => {
-    return dayLandings.map((d) => ({
-      label: d.barco,
-      subLabel: `${d.barco} · ${d.fecha}${d.hora ? ` ${d.hora}` : ''}`,
-      values: {
-        anunciado: d.anunciado,
-        captura: d.capturaTon,
-      },
-      customColors: {
-        captura: getPamChartPalette(d.barco),
-      },
-    }));
+    return dayLandings.map((d) => {
+      const canonicalBarco = normalizePamCanonicalName(d.barco);
+      return {
+        label: canonicalBarco,
+        subLabel: `${canonicalBarco} · ${d.fecha}${d.hora ? ` ${d.hora}` : ''}`,
+        values: {
+          anunciado: d.anunciado,
+          captura: d.capturaTon,
+        },
+        customColors: {
+          captura: getPamChartPalette(canonicalBarco),
+        },
+      };
+    });
   }, [dayLandings]);
 
   // Chart 2 (Day Only): Destino de Descargas del Día (3D Pie)
@@ -635,9 +638,12 @@ export const TodayInfodiaView: React.FC<TodayInfodiaViewProps> = ({
       {/* Keep PAM badge reference cleanly available if needed in standalone mode */}
       {isPublished && allReports.length === 0 && targetReport && (
         <div className="hidden">
-          {targetReport.pamFleet.map((v, i) => (
-            <span key={i} className={getPamBadgeClasses(v.pam)}>{v.pam}</span>
-          ))}
+          {targetReport.pamFleet.map((v, i) => {
+            const canonicalPam = normalizePamCanonicalName(v.pam);
+            return (
+              <span key={i} className={getPamBadgeClasses(canonicalPam)}>{canonicalPam}</span>
+            );
+          })}
         </div>
       )}
 

@@ -1,13 +1,57 @@
+export const CANONICAL_PAM_ORDER = [
+  'VICHUQUEN II',
+  'QUERELEMA',
+  'DON MANUEL',
+  'PANILONCO',
+] as const;
+
+/**
+ * Normalizes any casing/accent variant of a PAM vessel name (e.g., "Vichuquén II",
+ * "Vichuquen II", "VICHUQUEN II") into its single canonical operational name.
+ */
+export function normalizePamCanonicalName(vesselName: string | undefined | null): string {
+  const raw = (vesselName || '').trim();
+  if (!raw) return '';
+
+  const normalized = raw
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (normalized.includes('VICHUQUEN')) return 'VICHUQUEN II';
+  if (normalized.includes('QUERELEMA')) return 'QUERELEMA';
+  if (normalized.includes('DON MANUEL')) return 'DON MANUEL';
+  if (normalized.includes('PANILONCO')) return 'PANILONCO';
+
+  return normalized;
+}
+
+export function sortCanonicalPamNames(names: Iterable<string>): string[] {
+  const unique = Array.from(
+    new Set(
+      Array.from(names)
+        .map((n) => normalizePamCanonicalName(n))
+        .filter(Boolean)
+    )
+  );
+  return unique.sort((a, b) => {
+    const ia = CANONICAL_PAM_ORDER.indexOf(a as (typeof CANONICAL_PAM_ORDER)[number]);
+    const ib = CANONICAL_PAM_ORDER.indexOf(b as (typeof CANONICAL_PAM_ORDER)[number]);
+    if (ia !== -1 && ib !== -1) return ia - ib;
+    if (ia !== -1) return -1;
+    if (ib !== -1) return 1;
+    return a.localeCompare(b, 'es');
+  });
+}
+
 /**
  * Returns Tailwind classes for highlighting ALIMAR S.A. PAM vessel names
  * using the standard operational spreadsheet color palette.
  */
 export function getPamBadgeClasses(vesselName: string | undefined | null): string {
-  const normalized = (vesselName || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toUpperCase()
-    .trim();
+  const normalized = normalizePamCanonicalName(vesselName);
 
   if (normalized.includes('VICHUQUEN')) {
     return 'bg-[#B6D7A8] text-[#071426] border border-[#93BA83]';

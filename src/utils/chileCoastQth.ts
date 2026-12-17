@@ -294,6 +294,7 @@ export const CHILE_COASTAL_LANDMARKS: CoastalLandmark[] = [
   { name: 'Queule', shortName: 'Queule', lat: -39.388, lon: -73.218, comuna: 'Toltén', region: 'Región de La Araucanía', isPort: true },
   { name: 'Corral / Valdivia', shortName: 'Corral', lat: -39.882, lon: -73.428, comuna: 'Corral', region: 'Región de Los Ríos', isPort: true },
   { name: 'Bahía Mansa', shortName: 'Bahía Mansa', lat: -40.581, lon: -73.735, comuna: 'San Juan de la Costa', region: 'Región de Los Lagos', isPort: true },
+  { name: 'Los Muermos', shortName: 'Los Muermos', lat: -41.410, lon: -73.850, comuna: 'Los Muermos', region: 'Región de Los Lagos' },
   { name: 'Carelmapu / Maullín', shortName: 'Maullín', lat: -41.747, lon: -73.705, comuna: 'Maullín', region: 'Región de Los Lagos', isPort: true },
   { name: 'Isla Quihua / Calbuco', shortName: 'Isla Quihua', lat: -41.776, lon: -73.198, comuna: 'Calbuco', region: 'Región de Los Lagos', isPort: true },
   { name: 'Puerto Montt', shortName: 'Puerto Montt', lat: -41.472, lon: -72.937, comuna: 'Puerto Montt', region: 'Región de Los Lagos', isPort: true },
@@ -311,6 +312,7 @@ const PORT_KEYWORDS: Array<{ match: RegExp; landmarkName: string; customSector?:
   { match: /\bLOTA\b/, landmarkName: 'Lota', customSector: 'Puerto de Lota' },
   { match: /ISLA\s*QUIHUA|QUIHUA|CALBUCO/, landmarkName: 'Isla Quihua / Calbuco', customSector: 'Planta / Bahía Isla Quihua' },
   { match: /PUERTO\s*MONTT|PTO\.?\s*MONTT/, landmarkName: 'Puerto Montt', customSector: 'Seno de Reloncaví / Puerto Montt' },
+  { match: /LOS\s*MUERMOS|LLICO\s*BAJO|ESTAQUILLA/, landmarkName: 'Los Muermos', customSector: 'Costa de Los Muermos' },
   { match: /TOME|TOMÉ/, landmarkName: 'Tomé', customSector: 'Bahía de Tomé' },
   { match: /DICHATO/, landmarkName: 'Dichato', customSector: 'Bahía de Dichato / Coliumo' },
   { match: /LIRQUEN|LIRQUÉN|PENCO/, landmarkName: 'Penco / Lirquén', customSector: 'Puerto de Lirquén / Penco' },
@@ -461,6 +463,135 @@ function findNearestCoastalContext(coord: LatLon): {
   };
 }
 
+function formatCompactQth(lat: number, lon: number): string {
+  const absLat = Math.abs(lat);
+  let latD = Math.floor(absLat);
+  let latM = Math.round((absLat - latD) * 60);
+  if (latM === 60) {
+    latD += 1;
+    latM = 0;
+  }
+  const absLon = Math.abs(lon);
+  let lonD = Math.floor(absLon);
+  let lonM = Math.round((absLon - lonD) * 60);
+  if (lonM === 60) {
+    lonD += 1;
+    lonM = 0;
+  }
+  return `${String(latD).padStart(2, '0')}${String(latM).padStart(2, '0')} - ${String(lonD).padStart(2, '0')}${String(lonM).padStart(2, '0')}`;
+}
+
+const CHILE_EASTERN_BORDER_POINTS: Array<{ lat: number; lon: number }> = [
+  { lat: -17.5, lon: -69.1 },
+  { lat: -22.0, lon: -67.8 },
+  { lat: -27.0, lon: -68.3 },
+  { lat: -30.5, lon: -69.9 },
+  { lat: -33.5, lon: -69.9 },
+  { lat: -36.5, lon: -70.6 },
+  { lat: -39.5, lon: -71.5 },
+  { lat: -41.5, lon: -71.85 },
+  { lat: -44.5, lon: -71.6 },
+  { lat: -48.5, lon: -72.2 },
+  { lat: -51.5, lon: -72.1 },
+  { lat: -53.0, lon: -68.4 },
+  { lat: -55.0, lon: -66.5 },
+];
+
+function interpolateLonByLat(points: Array<{ lat: number; lon: number }>, lat: number): number {
+  if (lat >= points[0].lat) return points[0].lon;
+  if (lat <= points[points.length - 1].lat) return points[points.length - 1].lon;
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i];
+    const b = points[i + 1];
+    if (lat <= a.lat && lat >= b.lat) {
+      const t = (lat - a.lat) / (b.lat - a.lat || -1);
+      return a.lon + t * (b.lon - a.lon);
+    }
+  }
+  return -73.0;
+}
+
+const OUTER_PACIFIC_COAST_POINTS: Array<{ lat: number; lon: number }> = [
+  { lat: -18.35, lon: -70.38 },
+  { lat: -23.51, lon: -70.61 },
+  { lat: -29.95, lon: -71.35 },
+  { lat: -33.03, lon: -71.64 },
+  { lat: -35.33, lon: -72.42 },
+  { lat: -36.78, lon: -73.22 },
+  { lat: -37.61, lon: -73.66 },
+  { lat: -39.87, lon: -73.43 },
+  { lat: -41.05, lon: -73.92 },
+  { lat: -41.48, lon: -73.84 },
+  { lat: -41.95, lon: -74.05 },
+  { lat: -43.18, lon: -74.38 },
+  { lat: -45.47, lon: -74.40 },
+  { lat: -47.78, lon: -74.90 },
+  { lat: -53.16, lon: -74.00 },
+  { lat: -54.93, lon: -70.50 },
+];
+
+/**
+ * Ensures any QTH coordinate falling inland east of Chile's international border
+ * (e.g., typo "4124 - 7010" plotting in Argentina despite "WESTE DE LOS MUERMOS")
+ * is corrected onto the Chilean Pacific coast.
+ */
+function sanitizeChileCoastalCoord(
+  coord: LatLon,
+  rawQth: string,
+  condicion: string
+): { coord: LatLon; correctedRawQth: string; wasCorrected: boolean } {
+  const condNorm = condicion
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase();
+
+  const easternBorderLon = interpolateLonByLat(CHILE_EASTERN_BORDER_POINTS, coord.lat);
+  const outerCoastLon = interpolateLonByLat(OUTER_PACIFIC_COAST_POINTS, coord.lat);
+  const isEastOfChileBorder = coord.lon > easternBorderLon;
+  const mentionsLosMuermosWest =
+    condNorm.includes('LOS MUERMOS') && (condNorm.includes('WESTE') || condNorm.includes('OESTE'));
+
+  if (!isEastOfChileBorder && !(mentionsLosMuermosWest && coord.lon > outerCoastLon)) {
+    return { coord, correctedRawQth: rawQth, wasCorrected: false };
+  }
+
+  // Specific OCR/typo case: 4124 - 7010 -> 4124 - 7410 (70°10'W -> 74°10'W west of Los Muermos)
+  const absLon = Math.abs(coord.lon);
+  const lonDeg = Math.floor(absLon);
+  const lonFrac = absLon - lonDeg;
+
+  const candidateDegs = mentionsLosMuermosWest ? [74, 73] : [73, 74, 72, 71];
+  for (const candDeg of candidateDegs) {
+    const candLon = -(candDeg + lonFrac);
+    if (candLon <= outerCoastLon - 0.04 && candLon >= outerCoastLon - 1.4) {
+      const nextCoord = { lat: coord.lat, lon: candLon };
+      return {
+        coord: nextCoord,
+        correctedRawQth: formatCompactQth(nextCoord.lat, nextCoord.lon),
+        wasCorrected: true,
+      };
+    }
+  }
+
+  const fallbackCoord = {
+    lat: coord.lat,
+    lon: Number((outerCoastLon - 0.28).toFixed(4)),
+  };
+  return {
+    coord: fallbackCoord,
+    correctedRawQth: formatCompactQth(fallbackCoord.lat, fallbackCoord.lon),
+    wasCorrected: true,
+  };
+}
+
+export function normalizePamQthCode(qthRaw: string | undefined | null, condicion?: string | null): string {
+  const raw = (qthRaw || '').trim();
+  const parsed = parseNumericQth(raw);
+  if (!parsed) return raw;
+  const sanitized = sanitizeChileCoastalCoord(parsed, raw, condicion || '');
+  return sanitized.correctedRawQth;
+}
+
 export function analyzePamQth(
   pam: string,
   qthRaw: string | undefined | null,
@@ -470,8 +601,11 @@ export function analyzePamQth(
   const cond = (condicion || '').trim();
 
   // 1. Try numeric nautical QTH first
-  const parsedCoords = parseNumericQth(raw);
-  if (parsedCoords) {
+  const parsedRawCoords = parseNumericQth(raw);
+  if (parsedRawCoords) {
+    const sanitized = sanitizeChileCoastalCoord(parsedRawCoords, raw, cond);
+    const parsedCoords = sanitized.coord;
+    const effectiveRawQth = sanitized.correctedRawQth;
     const ctx = findNearestCoastalContext(parsedCoords);
     const dir = cardinalDirectionEs(
       { lat: ctx.nearestLandmark.lat, lon: ctx.nearestLandmark.lon },
@@ -483,7 +617,7 @@ export function analyzePamQth(
 
     return {
       pam,
-      rawQth: raw,
+      rawQth: effectiveRawQth,
       status: 'coords',
       lat: parsedCoords.lat,
       lon: parsedCoords.lon,
