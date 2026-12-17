@@ -1,1308 +1,693 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import {
   Anchor,
   Compass,
+  Layers,
   LocateFixed,
   MapPin,
   Maximize2,
   Minimize2,
-  Move,
   Navigation,
-  RotateCcw,
   Ship,
-  ZoomIn,
-  ZoomOut,
 } from 'lucide-react';
-import { CHILE_REGIONS_GEO, type ChileRegionGeo } from '../data/chileRegionsGeo';
 import type { InfodiaReportDoc } from '../types/infodia';
 import {
-  CHILE_COASTAL_LANDMARKS,
-  CHILE_ISLAND_POLYGONS,
-  analyzePamQth,
-  formatDms,
-  haversineNm,
-  type LatLon,
-} from '../utils/chileCoastQth';
+  buildRegionsFeatureCollection,
+  CHILE_FULL_BOUNDS,
+  drawGraticuleOverlay,
+  drawRegionAndComunaLabels,
+  fetchChileComunasGeo,
+  renderBaseTileLayers,
+  renderComunasLayer,
+  renderRegionsLayer,
+  type BaseMapMode,
+  type ComunaFeatureProps,
+} from '../utils/chileCartography';
+import { analyzePamQth, formatDms } from '../utils/chileCoastQth';
 import { formatDateEs } from '../utils/formatters';
-import { getPamBadgeClasses, getPamChartPalette, normalizePamCanonicalName } from '../utils/pamColors';
+import {
+  getPamBadgeClasses,
+  getPamChartPalette,
+  normalizePamCanonicalName,
+} from '../utils/pamColors';
 
 interface FleetCoastMapPanelProps {
   report: InfodiaReportDoc;
 }
 
-type MapPreset = 'auto' | 'biobio' | 'centrosur' | 'chile';
-
-interface GeoBounds {
-  minLat: number;
-  maxLat: number;
-  minLon: number;
-  maxLon: number;
-}
-
-interface PanOffset {
-  dLat: number;
-  dLon: number;
-}
-
-const DEFAULT_MAP_W = 640;
-const DEFAULT_MAP_H = 360;
-const MIN_ZOOM = 0.35;
-const MAX_ZOOM = 12;
-
-/**
- * Distinct natural cartographic tones per Chilean region (desert north -> fertile valleys -> southern forests -> austral fjords)
- */
-const REGION_CARTOGRAPHY_PALETTE: Record<number, { fill: string; label: string }> = {
-  15: { fill: '#8C6C4E', label: 'Arica y Parinacota' },
-  1: { fill: '#9A7854', label: 'Tarapacá' },
-  2: { fill: '#826146', label: 'Antofagasta' },
-  3: { fill: '#9F8059', label: 'Atacama' },
-  4: { fill: '#798153', label: 'Coquimbo' },
-  5: { fill: '#5B8058', label: 'Valparaíso' },
-  13: { fill: '#7B7653', label: 'Metropolitana' },
-  6: { fill: '#63885E', label: "O'Higgins" },
-  7: { fill: '#4C7859', label: 'Maule' },
-  16: { fill: '#738A53', label: 'Ñuble' },
-  8: { fill: '#3B7261', label: 'Biobío' },
-  9: { fill: '#5E7F51', label: 'La Araucanía' },
-  14: { fill: '#456D66', label: 'Los Ríos' },
-  10: { fill: '#3C6554', label: 'Los Lagos' },
-  11: { fill: '#4D6B72', label: 'Aysén' },
-  12: { fill: '#5B7280', label: 'Magallanes' },
-};
-
-// Eastern neighboring continent backdrop (Argentina / Bolivia / Peru) staying strictly east of Chile's coastline
-const NEIGHBOR_BACKDROP_POLYGONS: LatLon[][] = [
-  [
-    { lat: -17.4, lon: -69.5 },
-    { lat: -18.5, lon: -69.2 },
-    { lat: -20.5, lon: -68.9 },
-    { lat: -23.0, lon: -68.3 },
-    { lat: -26.0, lon: -68.9 },
-    { lat: -29.0, lon: -70.1 },
-    { lat: -31.5, lon: -70.6 },
-    { lat: -33.5, lon: -70.2 },
-    { lat: -35.5, lon: -70.6 },
-    { lat: -37.5, lon: -71.4 },
-    { lat: -39.5, lon: -71.7 },
-    { lat: -41.5, lon: -72.0 },
-    { lat: -43.5, lon: -72.0 },
-    { lat: -45.5, lon: -71.9 },
-    { lat: -48.5, lon: -72.4 },
-    { lat: -50.5, lon: -72.4 },
-    { lat: -52.2, lon: -70.8 },
-    { lat: -52.4, lon: -68.4 },
-    { lat: -52.4, lon: -55.0 },
-    { lat: -17.4, lon: -55.0 },
-  ],
-  [
-    { lat: -52.65, lon: -68.6 },
-    { lat: -54.88, lon: -68.6 },
-    { lat: -54.9, lon: -65.1 },
-    { lat: -53.8, lon: -67.5 },
-  ],
-];
-
-// Precompute bounding boxes for fast culling of off-screen regions
-const REGION_BBOXES = CHILE_REGIONS_GEO.map((region) => {
-  let minLat = Infinity;
-  let maxLat = -Infinity;
-  let minLon = Infinity;
-  let maxLon = -Infinity;
-  for (const ring of region.rings) {
-    for (const [lat, lon] of ring) {
-      if (lat < minLat) minLat = lat;
-      if (lat > maxLat) maxLat = lat;
-      if (lon < minLon) minLon = lon;
-      if (lon > maxLon) maxLon = lon;
-    }
-  }
-  return { region, minLat, maxLat, minLon, maxLon };
-});
-
-function clamp(val: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, val));
-}
-
-function boundsIntersect(a: GeoBounds, b: GeoBounds): boolean {
-  return !(a.maxLat < b.minLat || a.minLat > b.maxLat || a.maxLon < b.minLon || a.minLon > b.maxLon);
-}
-
-function padBoundsToAspect(bounds: GeoBounds, width: number, height: number): GeoBounds {
-  const meanLat = (bounds.minLat + bounds.maxLat) / 2;
-  const cosLat = Math.max(0.4, Math.cos((meanLat * Math.PI) / 180));
-
-  const latSpan = Math.max(0.24, bounds.maxLat - bounds.minLat);
-  const lonSpanEff = Math.max(0.24 * cosLat, (bounds.maxLon - bounds.minLon) * cosLat);
-  const targetRatio = width / height;
-  const currentRatio = lonSpanEff / latSpan;
-
-  let finalLatSpan = latSpan;
-  let finalLonSpan = lonSpanEff / cosLat;
-
-  if (currentRatio < targetRatio) {
-    finalLonSpan = (latSpan * targetRatio) / cosLat;
-  } else {
-    finalLatSpan = lonSpanEff / targetRatio;
-  }
-
-  const centerLat = (bounds.minLat + bounds.maxLat) / 2;
-  const centerLon = (bounds.minLon + bounds.maxLon) / 2;
-
-  return {
-    minLat: centerLat - finalLatSpan / 2,
-    maxLat: centerLat + finalLatSpan / 2,
-    minLon: centerLon - finalLonSpan / 2,
-    maxLon: centerLon + finalLonSpan / 2,
-  };
-}
-
-function projectPoint(
-  pt: LatLon,
-  b: GeoBounds,
-  width = DEFAULT_MAP_W,
-  height = DEFAULT_MAP_H
-): { x: number; y: number } {
-  const x = ((pt.lon - b.minLon) / (b.maxLon - b.minLon)) * width;
-  const y = ((b.maxLat - pt.lat) / (b.maxLat - b.minLat)) * height;
-  return { x, y };
-}
-
-function ringToSvgPath(
-  ring: Array<[number, number]>,
-  b: GeoBounds,
-  width = DEFAULT_MAP_W,
-  height = DEFAULT_MAP_H
-): string {
-  return (
-    ring
-      .map(([lat, lon], idx) => {
-        const { x, y } = projectPoint({ lat, lon }, b, width, height);
-        return `${idx === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(' ') + ' Z'
-  );
-}
-
-function gridStepForSpan(spanDeg: number): number {
-  if (spanDeg <= 0.45) return 0.1;
-  if (spanDeg <= 1.2) return 0.25;
-  if (spanDeg <= 2.8) return 0.5;
-  if (spanDeg <= 6.5) return 1;
-  if (spanDeg <= 14) return 2;
-  return 5;
-}
-
-function computeVisibleRegionLabelPos(
-  region: ChileRegionGeo,
-  viewBounds: GeoBounds,
-  canvasW: number,
-  canvasH: number
-): { x: number; y: number } | null {
-  const latSpan = viewBounds.maxLat - viewBounds.minLat;
-  if (latSpan > 18 && [15, 1, 5, 13, 6, 16, 14].includes(region.codregion)) {
-    return null;
-  }
-
-  let sumLat = 0;
-  let sumLon = 0;
-  let count = 0;
-  for (const ring of region.rings) {
-    for (const [lat, lon] of ring) {
-      if (
-        lat >= viewBounds.minLat + 0.03 &&
-        lat <= viewBounds.maxLat - 0.03 &&
-        lon >= viewBounds.minLon + 0.03 &&
-        lon <= viewBounds.maxLon - 0.03
-      ) {
-        sumLat += lat;
-        sumLon += lon;
-        count++;
-      }
-    }
-  }
-
-  let targetLat = region.labelLatLon[0];
-  let targetLon = region.labelLatLon[1];
-
-  if (count >= 6) {
-    const avgLat = sumLat / count;
-    const avgLon = sumLon / count;
-    targetLat = avgLat * 0.72 + region.labelLatLon[0] * 0.28;
-    targetLon = Math.max(avgLon, (avgLon + region.labelLatLon[1]) / 2);
-  }
-
-  const pt = projectPoint({ lat: targetLat, lon: targetLon }, viewBounds, canvasW, canvasH);
-  if (pt.x < 24 || pt.x > canvasW - 64 || pt.y < 16 || pt.y > canvasH - 16) {
-    return null;
-  }
-  return pt;
-}
+type ZonePreset = 'fleet' | 'chile' | 'norte' | 'centrosur' | 'biobio' | 'loslagos';
 
 export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }) => {
-  const [preset, setPreset] = useState<MapPreset>('auto');
-  const [zoomFactor, setZoomFactor] = useState<number>(1);
-  const [panOffset, setPanOffset] = useState<PanOffset>({ dLat: 0, dLon: 0 });
-  const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [baseMode, setBaseMode] = useState<BaseMapMode>('relief_color');
+  const [activePreset, setActivePreset] = useState<ZonePreset>('fleet');
+  const [showRegions, setShowRegions] = useState<boolean>(true);
+  const [showComunas, setShowComunas] = useState<boolean>(true);
+  const [showGraticule, setShowGraticule] = useState<boolean>(true);
+  const [showCoastLines, setShowCoastLines] = useState<boolean>(true);
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
   const [selectedPam, setSelectedPam] = useState<string>('');
-  const [canvasSize, setCanvasSize] = useState<{ width: number; height: number }>({
-    width: DEFAULT_MAP_W,
-    height: DEFAULT_MAP_H,
-  });
 
-  const canvasW = canvasSize.width;
-  const canvasH = canvasSize.height;
+  const [comunasGeo, setComunasGeo] = useState<GeoJSON.FeatureCollection<
+    GeoJSON.Geometry,
+    ComunaFeatureProps
+  > | null>(null);
+  const [comunasLoading, setComunasLoading] = useState<boolean>(true);
 
-  const mapBoxRef = useRef<HTMLDivElement | null>(null);
-  const dragStateRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    startPan: PanOffset;
-    latPerPx: number;
-    lonPerPx: number;
-    didDrag: boolean;
-  } | null>(null);
-  const suppressClickRef = useRef<boolean>(false);
+  const [cursorCoords, setCursorCoords] = useState<{ lat: number; lon: number } | null>(null);
+  const [hoveredComuna, setHoveredComuna] = useState<ComunaFeatureProps | null>(null);
+  const [zoomLevel, setZoomLevel] = useState<number>(6);
 
-  // Observe map viewport container so SVG dimensions & geographic aspect adapt seamlessly to any screen size
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapInstanceRef = useRef<L.Map | null>(null);
+  const tileLayerGroupRef = useRef<L.LayerGroup | null>(null);
+  const regionsLayerGroupRef = useRef<L.LayerGroup | null>(null);
+  const comunasLayerGroupRef = useRef<L.LayerGroup | null>(null);
+  const graticuleLayerGroupRef = useRef<L.LayerGroup | null>(null);
+  const labelsLayerGroupRef = useRef<L.LayerGroup | null>(null);
+  const coastLinesLayerGroupRef = useRef<L.LayerGroup | null>(null);
+  const markersLayerGroupRef = useRef<L.LayerGroup | null>(null);
+
+  // Load cached 346 Chilean Comunas GeoJSON
   useEffect(() => {
-    const el = mapBoxRef.current;
-    if (!el) return;
-
-    const updateSize = (w: number, h: number) => {
-      const nextW = Math.round(w);
-      const nextH = Math.round(h);
-      if (nextW < 120 || nextH < 120) return;
-      setCanvasSize((prev) =>
-        Math.abs(prev.width - nextW) >= 2 || Math.abs(prev.height - nextH) >= 2
-          ? { width: nextW, height: nextH }
-          : prev
-      );
-    };
-
-    const rect = el.getBoundingClientRect();
-    updateSize(rect.width, rect.height);
-
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        updateSize(entry.contentRect.width, entry.contentRect.height);
+    let cancelled = false;
+    setComunasLoading(true);
+    fetchChileComunasGeo()?.then((geo) => {
+      if (!cancelled) {
+        setComunasGeo(geo);
+        setComunasLoading(false);
       }
     });
-    observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
+  const regionsGeo = useMemo(() => buildRegionsFeatureCollection(), []);
+
+  // Geolocate all PAM vessels for the active daily INFODIA report
   const fleetGeo = useMemo(() => {
-    return report.pamFleet.map((v) => {
+    const items = report.pamFleet.map((v) => {
       const canonicalPam = normalizePamCanonicalName(v.pam);
       const geo = analyzePamQth(canonicalPam, v.qth, v.condicion);
       return {
         vessel: { ...v, pam: canonicalPam, qth: geo.rawQth },
         geo,
+        palette: getPamChartPalette(canonicalPam),
+      };
+    });
+
+    // Separate overlapping harbor pins slightly so every vessel stays distinct
+    const spotGroups = new Map<string, string[]>();
+    items.forEach((item) => {
+      if (item.geo.lat === null || item.geo.lon === null) return;
+      const key = `${item.geo.lat.toFixed(3)}_${item.geo.lon.toFixed(3)}`;
+      const arr = spotGroups.get(key) || [];
+      arr.push(item.vessel.pam);
+      spotGroups.set(key, arr);
+    });
+
+    return items.map((item) => {
+      if (item.geo.lat === null || item.geo.lon === null) {
+        return { ...item, plotLat: null as number | null, plotLon: null as number | null, labelSide: 'right' as const };
+      }
+      const key = `${item.geo.lat.toFixed(3)}_${item.geo.lon.toFixed(3)}`;
+      const group = spotGroups.get(key) || [item.vessel.pam];
+      if (group.length <= 1) {
+        return {
+          ...item,
+          plotLat: item.geo.lat,
+          plotLon: item.geo.lon,
+          labelSide: 'right' as const,
+        };
+      }
+      const idx = group.indexOf(item.vessel.pam);
+      const angle = (idx / group.length) * Math.PI * 2;
+      const radiusDeg = 0.015;
+      return {
+        ...item,
+        plotLat: item.geo.lat + Math.sin(angle) * radiusDeg,
+        plotLon: item.geo.lon + Math.cos(angle) * radiusDeg * 1.25,
+        labelSide: Math.cos(angle) < -0.1 ? ('left' as const) : ('right' as const),
       };
     });
   }, [report.pamFleet]);
-
-  // Unique signature of the published INFODIA report + vessel QTH coordinates
-  const reportGeoSignature = useMemo(() => {
-    const qthSig = report.pamFleet.map((v) => `${v.pam}:${v.qth}:${v.condicion}`).join('|');
-    return `${report.reportId || ''}__${report.reportDate}__${qthSig}`;
-  }, [report.reportId, report.reportDate, report.pamFleet]);
-
-  // Automatically re-frame and adjust zoom/center whenever the published INFODIA changes
-  useEffect(() => {
-    setPreset('auto');
-    setZoomFactor(1);
-    setPanOffset({ dLat: 0, dLon: 0 });
-    setSelectedPam('');
-  }, [reportGeoSignature]);
 
   const activeSelection = useMemo(() => {
     if (fleetGeo.length === 0) return null;
     return fleetGeo.find((item) => item.vessel.pam === selectedPam) || fleetGeo[0];
   }, [fleetGeo, selectedPam]);
 
-  const baseBounds = useMemo<GeoBounds>(() => {
-    if (preset === 'chile') {
-      return padBoundsToAspect(
-        { minLat: -55.4, maxLat: -17.8, minLon: -77.5, maxLon: -66.5 },
-        canvasW,
-        canvasH
-      );
-    }
-    if (preset === 'centrosur') {
-      return padBoundsToAspect(
-        { minLat: -42.6, maxLat: -32.8, minLon: -76.5, maxLon: -70.6 },
-        canvasW,
-        canvasH
-      );
-    }
-    if (preset === 'biobio') {
-      return padBoundsToAspect(
-        { minLat: -37.9, maxLat: -35.95, minLon: -74.35, maxLon: -72.2 },
-        canvasW,
-        canvasH
-      );
-    }
+  const reportGeoSignature = useMemo(() => {
+    const qthSig = report.pamFleet.map((v) => `${v.pam}:${v.qth}:${v.condicion}`).join('|');
+    return `${report.reportId || ''}__${report.reportDate}__${qthSig}`;
+  }, [report.reportId, report.reportDate, report.pamFleet]);
 
-    // Auto preset: dynamically compute bounds from this published INFODIA's QTH positions
-    const vesselPts: LatLon[] = [];
-    const contextPts: LatLon[] = [];
-
-    fleetGeo.forEach(({ geo }) => {
-      if (geo.lat !== null && geo.lon !== null) {
-        vesselPts.push({ lat: geo.lat, lon: geo.lon });
-        contextPts.push({ lat: geo.lat, lon: geo.lon });
+  const computeFleetBounds = useCallback((): L.LatLngBounds => {
+    const pts: Array<[number, number]> = [];
+    fleetGeo.forEach((item) => {
+      if (item.plotLat !== null && item.plotLon !== null) {
+        pts.push([item.plotLat, item.plotLon]);
       }
-      if (geo.nearestCoastPoint) {
-        contextPts.push(geo.nearestCoastPoint);
-      }
-      if (geo.nearestLandmark) {
-        contextPts.push({ lat: geo.nearestLandmark.lat, lon: geo.nearestLandmark.lon });
+      if (item.geo.nearestCoastPoint) {
+        pts.push([item.geo.nearestCoastPoint.lat, item.geo.nearestCoastPoint.lon]);
       }
     });
-
-    if (contextPts.length === 0) {
-      return padBoundsToAspect(
-        { minLat: -37.75, maxLat: -36.05, minLon: -74.2, maxLon: -72.3 },
-        canvasW,
-        canvasH
-      );
+    if (pts.length === 0) {
+      return L.latLngBounds([-38.5, -74.8], [-35.8, -72.0]);
     }
+    return L.latLngBounds(pts).pad(0.28);
+  }, [fleetGeo]);
 
-    const vMinLat = Math.min(...vesselPts.map((p) => p.lat));
-    const vMaxLat = Math.max(...vesselPts.map((p) => p.lat));
-    const vSpreadLat = Math.max(0, vMaxLat - vMinLat);
+  const applyZonePreset = useCallback(
+    (preset: ZonePreset, animate = true) => {
+      const map = mapInstanceRef.current;
+      setActivePreset(preset);
+      if (!map) return;
 
-    let minLat = Math.min(...contextPts.map((p) => p.lat));
-    let maxLat = Math.max(...contextPts.map((p) => p.lat));
-    let minLon = Math.min(...contextPts.map((p) => p.lon));
-    let maxLon = Math.max(...contextPts.map((p) => p.lon));
-
-    // Vary framing tightly when fleet is clustered in one bay, or widen cleanly across regions
-    const latPad = vSpreadLat < 0.18 ? Math.max(0.18, (maxLat - minLat) * 0.25) : Math.max(0.28, (maxLat - minLat) * 0.28);
-    const lonPad = vSpreadLat < 0.18 ? Math.max(0.22, (maxLon - minLon) * 0.25) : Math.max(0.32, (maxLon - minLon) * 0.28);
-
-    minLat -= latPad;
-    maxLat += latPad;
-    minLon -= lonPad;
-    maxLon += lonPad + (vSpreadLat < 0.25 ? 0.14 : 0.22);
-
-    return padBoundsToAspect({ minLat, maxLat, minLon, maxLon }, canvasW, canvasH);
-  }, [preset, fleetGeo, canvasW, canvasH]);
-
-  const viewBounds = useMemo<GeoBounds>(() => {
-    const baseCenterLat = (baseBounds.minLat + baseBounds.maxLat) / 2;
-    const baseCenterLon = (baseBounds.minLon + baseBounds.maxLon) / 2;
-    const halfLat = (baseBounds.maxLat - baseBounds.minLat) / (2 * zoomFactor);
-    const halfLon = (baseBounds.maxLon - baseBounds.minLon) / (2 * zoomFactor);
-
-    const centerLat = clamp(baseCenterLat + panOffset.dLat, -56.5, -16.5);
-    const centerLon = clamp(baseCenterLon + panOffset.dLon, -83.0, -64.0);
-
-    return {
-      minLat: centerLat - halfLat,
-      maxLat: centerLat + halfLat,
-      minLon: centerLon - halfLon,
-      maxLon: centerLon + halfLon,
-    };
-  }, [baseBounds, zoomFactor, panOffset]);
-
-  // Keep latest viewport state in ref for smooth non-passive wheel zoom anchored to cursor
-  const navStateRef = useRef({ baseBounds, viewBounds, zoomFactor, panOffset });
-  navStateRef.current = { baseBounds, viewBounds, zoomFactor, panOffset };
-
-  const zoomAtNormalizedPoint = useCallback((nx: number, ny: number, scaleDelta: number) => {
-    const { baseBounds: bBounds, viewBounds: vBounds, zoomFactor: zPrev } = navStateRef.current;
-    const nextZoom = clamp(Number((zPrev * scaleDelta).toFixed(3)), MIN_ZOOM, MAX_ZOOM);
-    if (nextZoom === zPrev) return;
-
-    const cursorLat = vBounds.maxLat - ny * (vBounds.maxLat - vBounds.minLat);
-    const cursorLon = vBounds.minLon + nx * (vBounds.maxLon - vBounds.minLon);
-
-    const baseLatSpan = bBounds.maxLat - bBounds.minLat;
-    const baseLonSpan = bBounds.maxLon - bBounds.minLon;
-    const baseCLat = (bBounds.minLat + bBounds.maxLat) / 2;
-    const baseCLon = (bBounds.minLon + bBounds.maxLon) / 2;
-
-    const newLatSpan = baseLatSpan / nextZoom;
-    const newLonSpan = baseLonSpan / nextZoom;
-
-    const newCLat = clamp(cursorLat - (0.5 - ny) * newLatSpan, -56.5, -16.5);
-    const newCLon = clamp(cursorLon - (nx - 0.5) * newLonSpan, -83.0, -64.0);
-
-    setZoomFactor(nextZoom);
-    setPanOffset({
-      dLat: newCLat - baseCLat,
-      dLon: newCLon - baseCLon,
-    });
-  }, []);
-
-  // Attach non-passive wheel listener directly on the map box so scrolling the mouse zooms the map instead of scrolling the page
-  useEffect(() => {
-    const el = mapBoxRef.current;
-    if (!el) return;
-
-    const handleWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const rect = el.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      const nx = clamp((e.clientX - rect.left) / rect.width, 0, 1);
-      const ny = clamp((e.clientY - rect.top) / rect.height, 0, 1);
-      const scaleDelta = e.deltaY < 0 ? 1.18 : 1 / 1.18;
-      zoomAtNormalizedPoint(nx, ny, scaleDelta);
-    };
-
-    el.addEventListener('wheel', handleWheel, { passive: false });
-    return () => el.removeEventListener('wheel', handleWheel);
-  }, [zoomAtNormalizedPoint]);
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
-    if ((e.target as HTMLElement).closest('[data-map-control="true"]')) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-
-    suppressClickRef.current = false;
-    dragStateRef.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      startPan: panOffset,
-      latPerPx: (viewBounds.maxLat - viewBounds.minLat) / rect.height,
-      lonPerPx: (viewBounds.maxLon - viewBounds.minLon) / rect.width,
-      didDrag: false,
-    };
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const ds = dragStateRef.current;
-    if (!ds || ds.pointerId !== e.pointerId) return;
-
-    const dx = e.clientX - ds.startX;
-    const dy = e.clientY - ds.startY;
-
-    if (!ds.didDrag) {
-      if (Math.hypot(dx, dy) < 4) return;
-      ds.didDrag = true;
-      suppressClickRef.current = true;
-      setIsDragging(true);
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch {
-        // Ignore capture error if pointer ended
+      if (preset === 'fleet') {
+        map.fitBounds(computeFleetBounds(), { padding: [32, 32], maxZoom: 8.5, animate });
+        return;
       }
-    }
-
-    const baseCLat = (baseBounds.minLat + baseBounds.maxLat) / 2;
-    const baseCLon = (baseBounds.minLon + baseBounds.maxLon) / 2;
-
-    const nextDLat = clamp(baseCLat + ds.startPan.dLat + dy * ds.latPerPx, -56.5, -16.5) - baseCLat;
-    const nextDLon = clamp(baseCLon + ds.startPan.dLon - dx * ds.lonPerPx, -83.0, -64.0) - baseCLon;
-
-    setPanOffset({ dLat: nextDLat, dLon: nextDLon });
-  };
-
-  const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
-    const ds = dragStateRef.current;
-    if (!ds || ds.pointerId !== e.pointerId) return;
-    if (ds.didDrag) {
-      try {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-          e.currentTarget.releasePointerCapture(e.pointerId);
-        }
-      } catch {
-        // Ignore release error
+      if (preset === 'chile') {
+        map.fitBounds(CHILE_FULL_BOUNDS, { padding: [14, 14], animate });
+        return;
       }
-      setTimeout(() => {
-        suppressClickRef.current = false;
-      }, 40);
-    }
-    dragStateRef.current = null;
-    setIsDragging(false);
-  };
-
-  const handleDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('[data-map-control="true"]')) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const nx = clamp((e.clientX - rect.left) / rect.width, 0, 1);
-    const ny = clamp((e.clientY - rect.top) / rect.height, 0, 1);
-    zoomAtNormalizedPoint(nx, ny, 1.65);
-  };
-
-  const centerOnLatLon = useCallback(
-    (lat: number, lon: number, targetZoom?: number) => {
-      const baseCLat = (baseBounds.minLat + baseBounds.maxLat) / 2;
-      const baseCLon = (baseBounds.minLon + baseBounds.maxLon) / 2;
-      setPanOffset({
-        dLat: clamp(lat, -56.5, -16.5) - baseCLat,
-        dLon: clamp(lon, -83.0, -64.0) - baseCLon,
-      });
-      if (targetZoom !== undefined) {
-        setZoomFactor(clamp(targetZoom, MIN_ZOOM, MAX_ZOOM));
+      if (preset === 'norte') {
+        map.fitBounds(
+          [
+            [-29.5, -72.8],
+            [-17.4, -67.5],
+          ],
+          { padding: [16, 16], animate }
+        );
+        return;
+      }
+      if (preset === 'centrosur') {
+        map.fitBounds(
+          [
+            [-40.8, -76.2],
+            [-32.5, -69.8],
+          ],
+          { padding: [16, 16], animate }
+        );
+        return;
+      }
+      if (preset === 'biobio') {
+        map.fitBounds(
+          [
+            [-38.6, -74.9],
+            [-36.0, -71.3],
+          ],
+          { padding: [16, 16], animate }
+        );
+        return;
+      }
+      if (preset === 'loslagos') {
+        map.fitBounds(
+          [
+            [-44.2, -75.2],
+            [-40.4, -71.6],
+          ],
+          { padding: [16, 16], animate }
+        );
       }
     },
-    [baseBounds]
+    [computeFleetBounds]
   );
 
-  const resetToInfodiaView = useCallback(() => {
-    setPreset('auto');
-    setZoomFactor(1);
-    setPanOffset({ dLat: 0, dLon: 0 });
-  }, []);
+  // Initialize Leaflet Map Instance once
+  useEffect(() => {
+    const container = mapContainerRef.current;
+    if (!container || mapInstanceRef.current) return;
 
-  // Regions visible inside current viewport
-  const visibleRegions = useMemo(() => {
-    const activeRegionNames = new Set(fleetGeo.map((f) => f.geo.region));
-    return REGION_BBOXES.filter((item) => boundsIntersect(item, viewBounds)).map(({ region }) => {
-      const d = region.rings.map((ring) => ringToSvgPath(ring, viewBounds, canvasW, canvasH)).join(' ');
-      const palette = REGION_CARTOGRAPHY_PALETTE[region.codregion] || {
-        fill: region.color,
-        label: region.shortName,
-      };
-      const labelPos = computeVisibleRegionLabelPos(region, viewBounds, canvasW, canvasH);
-      const hasFleet =
-        activeRegionNames.has(region.name) ||
-        activeRegionNames.has(`Región de ${region.shortName}`) ||
-        activeRegionNames.has(`Región del ${region.shortName}`);
-      return {
-        codregion: region.codregion,
-        shortName: palette.label,
-        fill: palette.fill,
-        d,
-        labelPos,
-        hasFleet,
-      };
+    const map = L.map(container, {
+      center: [-37.0, -73.2],
+      zoom: 6.5,
+      minZoom: 3,
+      maxZoom: 14,
+      zoomSnap: 0.25,
+      zoomDelta: 0.5,
+      zoomControl: false,
+      attributionControl: false,
+      worldCopyJump: false,
+      preferCanvas: true,
     });
-  }, [viewBounds, fleetGeo, canvasW, canvasH]);
 
-  // Tiny nearshore islands smaller than GeoJSON filter (Quiriquina & Quihua)
-  const smallNearshoreIslands = useMemo(() => {
-    return CHILE_ISLAND_POLYGONS.filter((isl) =>
-      ['Isla Quiriquina', 'Isla Quihua'].includes(isl.name)
-    ).map((isl) => {
-      const d =
-        isl.points
-          .map((p, idx) => {
-            const { x, y } = projectPoint(p, viewBounds, canvasW, canvasH);
-            return `${idx === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
-          })
-          .join(' ') + ' Z';
-      const fill = isl.name === 'Isla Quiriquina' ? '#3B7261' : '#3C6554';
-      return { name: isl.name, d, fill };
-    });
-  }, [viewBounds, canvasW, canvasH]);
+    map.createPane('regionsPane').style.zIndex = '320';
+    map.createPane('comunasPane').style.zIndex = '340';
+    map.createPane('graticulePane').style.zIndex = '360';
+    map.createPane('labelsPane').style.zIndex = '380';
+    map.createPane('coastLinesPane').style.zIndex = '410';
+    map.createPane('markersPane').style.zIndex = '450';
 
-  // Neighboring eastern continental backdrop
-  const neighborPaths = useMemo(() => {
-    return NEIGHBOR_BACKDROP_POLYGONS.map((poly) =>
-      poly
-        .map((p, idx) => {
-          const { x, y } = projectPoint(p, viewBounds, canvasW, canvasH);
-          return `${idx === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
-        })
-        .join(' ') + ' Z'
-    );
-  }, [viewBounds, canvasW, canvasH]);
+    const labelsPane = map.getPane('labelsPane');
+    if (labelsPane) labelsPane.style.pointerEvents = 'none';
+    const graticulePane = map.getPane('graticulePane');
+    if (graticulePane) graticulePane.style.pointerEvents = 'none';
 
-  const graticule = useMemo(() => {
-    const latSpan = viewBounds.maxLat - viewBounds.minLat;
-    const step = gridStepForSpan(latSpan);
-    const lats: number[] = [];
-    const lons: number[] = [];
+    tileLayerGroupRef.current = L.layerGroup().addTo(map);
+    regionsLayerGroupRef.current = L.layerGroup().addTo(map);
+    comunasLayerGroupRef.current = L.layerGroup().addTo(map);
+    graticuleLayerGroupRef.current = L.layerGroup().addTo(map);
+    labelsLayerGroupRef.current = L.layerGroup().addTo(map);
+    coastLinesLayerGroupRef.current = L.layerGroup().addTo(map);
+    markersLayerGroupRef.current = L.layerGroup().addTo(map);
 
-    const startLat = Math.ceil(viewBounds.minLat / step) * step;
-    for (let lat = startLat; lat <= viewBounds.maxLat; lat += step) {
-      lats.push(Number(lat.toFixed(4)));
-    }
-    const startLon = Math.ceil(viewBounds.minLon / step) * step;
-    for (let lon = startLon; lon <= viewBounds.maxLon; lon += step) {
-      lons.push(Number(lon.toFixed(4)));
-    }
-    return { lats, lons };
-  }, [viewBounds]);
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+    L.control.scale({ position: 'bottomright', metric: true, imperial: false }).addTo(map);
 
-  // Visible coastal landmarks (avoid overcrowding when zoomed out)
-  const visibleLandmarks = useMemo(() => {
-    const latSpan = viewBounds.maxLat - viewBounds.minLat;
-    return CHILE_COASTAL_LANDMARKS.filter((lm) => {
-      const inside =
-        lm.lat >= viewBounds.minLat &&
-        lm.lat <= viewBounds.maxLat &&
-        lm.lon >= viewBounds.minLon &&
-        lm.lon <= viewBounds.maxLon;
-      if (!inside) return false;
-      if (latSpan > 12) {
-        return Boolean(
-          lm.isPort &&
-            [
-              'Arica',
-              'Iquique',
-              'Antofagasta',
-              'Coquimbo',
-              'Valparaíso',
-              'Talcahuano',
-              'Puerto Montt',
-              'Punta Arenas',
-            ].includes(lm.name)
-        );
+    const handleMouseMove = (e: L.LeafletMouseEvent) => {
+      setCursorCoords({ lat: e.latlng.lat, lon: e.latlng.lng });
+    };
+    const handleMouseOut = () => {
+      setCursorCoords(null);
+    };
+    const handleZoomOrMove = () => {
+      setZoomLevel(map.getZoom());
+    };
+
+    map.on('mousemove', handleMouseMove);
+    map.on('mouseout', handleMouseOut);
+    map.on('zoomend', handleZoomOrMove);
+    map.on('moveend', handleZoomOrMove);
+
+    mapInstanceRef.current = map;
+
+    let initialResizeFitted = false;
+    const resizeObserver = new ResizeObserver(() => {
+      map.invalidateSize({ pan: false });
+      if (!initialResizeFitted && container.clientHeight > 100) {
+        initialResizeFitted = true;
+        map.fitBounds(computeFleetBounds(), { padding: [32, 32], maxZoom: 8.5, animate: false });
+        setZoomLevel(map.getZoom());
       }
-      if (latSpan > 4.5) return Boolean(lm.isPort);
-      return true;
     });
-  }, [viewBounds]);
+    resizeObserver.observe(container);
 
-  // Nautical scale bar calculation
-  const scaleBar = useMemo(() => {
-    const midLat = (viewBounds.minLat + viewBounds.maxLat) / 2;
-    const totalWidthNm = haversineNm(
-      { lat: midLat, lon: viewBounds.minLon },
-      { lat: midLat, lon: viewBounds.maxLon }
-    );
-    const targetNm =
-      totalWidthNm > 300
-        ? 100
-        : totalWidthNm > 120
-        ? 30
-        : totalWidthNm > 50
-        ? 15
-        : totalWidthNm > 20
-        ? 5
-        : totalWidthNm > 8
-        ? 2
-        : 1;
-    const maxBarPx = Math.max(54, Math.min(130, canvasW * 0.22));
-    const pxWidth = Math.max(28, Math.min(maxBarPx, (targetNm / Math.max(0.5, totalWidthNm)) * canvasW));
-    return { targetNm, pxWidth };
-  }, [viewBounds, canvasW]);
+    return () => {
+      resizeObserver.disconnect();
+      map.off('mousemove', handleMouseMove);
+      map.off('mouseout', handleMouseOut);
+      map.off('zoomend', handleZoomOrMove);
+      map.off('moveend', handleZoomOrMove);
+      map.remove();
+      mapInstanceRef.current = null;
+    };
+  }, [computeFleetBounds]);
 
-  // Mini Chile inset projection using real CHILE_REGIONS_GEO silhouettes
-  const insetBox = useMemo(() => {
-    const compact = canvasW < 400;
-    const insetW = compact ? 42 : 52;
-    const insetH = compact ? 88 : 112;
-    const fullBounds: GeoBounds = { minLat: -55.8, maxLat: -17.5, minLon: -77.0, maxLon: -66.0 };
+  // Re-fit bounds to the fleet whenever the selected daily INFODIA changes
+  useEffect(() => {
+    setSelectedPam('');
+    setActivePreset('fleet');
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    map.fitBounds(computeFleetBounds(), { padding: [32, 32], maxZoom: 8.5, animate: true });
+  }, [reportGeoSignature, computeFleetBounds]);
 
-    const regionSilhouettes = CHILE_REGIONS_GEO.map((r) => ({
-      codregion: r.codregion,
-      fill: REGION_CARTOGRAPHY_PALETTE[r.codregion]?.fill || r.color,
-      d: r.rings
-        .slice(0, 4)
-        .map((ring) => ringToSvgPath(ring, fullBounds, insetW, insetH))
-        .join(' '),
-    }));
+  // Re-invalidate size when expanded/collapsed
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    const t = window.setTimeout(() => {
+      map.invalidateSize({ pan: false });
+    }, 120);
+    return () => window.clearTimeout(t);
+  }, [isExpanded]);
 
-    const tl = projectPoint({ lat: viewBounds.maxLat, lon: viewBounds.minLon }, fullBounds, insetW, insetH);
-    const br = projectPoint({ lat: viewBounds.minLat, lon: viewBounds.maxLon }, fullBounds, insetW, insetH);
+  // Update Base Relief / Tile Layers
+  useEffect(() => {
+    const group = tileLayerGroupRef.current;
+    if (!group) return;
+    renderBaseTileLayers(group, baseMode);
+  }, [baseMode]);
 
-    const rx = Math.max(2, Math.min(insetW - 8, tl.x));
-    const ry = Math.max(12, Math.min(insetH - 8, tl.y));
-    const rw = Math.max(6, Math.min(insetW - rx - 2, br.x - tl.x));
-    const rh = Math.max(6, Math.min(insetH - ry - 2, br.y - tl.y));
+  // Update Colored Regional Polygons & Boundaries
+  useEffect(() => {
+    const group = regionsLayerGroupRef.current;
+    if (!group) return;
+    renderRegionsLayer(group, regionsGeo, showRegions, baseMode);
+  }, [regionsGeo, showRegions, baseMode]);
 
-    return { insetW, insetH, regionSilhouettes, rx, ry, rw, rh };
-  }, [viewBounds, canvasW]);
+  // Update All 346 Chilean Comunas Layer
+  useEffect(() => {
+    const group = comunasLayerGroupRef.current;
+    if (!group) return;
+    renderComunasLayer(group, comunasGeo, showComunas, baseMode, zoomLevel, setHoveredComuna);
+  }, [comunasGeo, showComunas, baseMode, zoomLevel]);
 
-  // Offset overlapping vessel labels cleanly
-  const plottedVessels = useMemo(() => {
-    const items = fleetGeo
-      .filter((item) => item.geo.lat !== null && item.geo.lon !== null)
-      .map((item) => {
-        const pt = projectPoint(
-          { lat: item.geo.lat as number, lon: item.geo.lon as number },
-          viewBounds,
-          canvasW,
-          canvasH
-        );
-        const coastPt = item.geo.nearestCoastPoint
-          ? projectPoint(item.geo.nearestCoastPoint, viewBounds, canvasW, canvasH)
-          : null;
-        return {
-          ...item,
-          px: pt.x,
-          py: pt.y,
-          coastPx: coastPt?.x ?? null,
-          coastPy: coastPt?.y ?? null,
-          palette: getPamChartPalette(item.vessel.pam),
-        };
-      });
+  // Update Dynamic Geographic Coordinates Graticule
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const group = graticuleLayerGroupRef.current;
+    if (!map || !group) return;
 
-    return items.map((item, idx) => {
-      let labelDy = -14;
-      let markerOffsetX = 0;
-      let markerOffsetY = 0;
-      for (let j = 0; j < idx; j++) {
-        const prev = items[j];
-        const dist = Math.hypot(item.px - prev.px, item.py - prev.py);
-        if (dist < 14) {
-          markerOffsetX = (idx % 2 === 0 ? 1 : -1) * 6.5;
-          markerOffsetY = 6.5;
-          labelDy = 18;
-        } else if (dist < 32) {
-          labelDy = 16;
+    const redrawGraticule = () => {
+      drawGraticuleOverlay(map, group, showGraticule, baseMode);
+    };
+
+    redrawGraticule();
+    map.on('moveend zoomend', redrawGraticule);
+    return () => {
+      map.off('moveend zoomend', redrawGraticule);
+    };
+  }, [showGraticule, baseMode]);
+
+  // Update Dynamic Regional & Comunal Labels
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const group = labelsLayerGroupRef.current;
+    if (!map || !group) return;
+
+    const redrawLabels = () => {
+      drawRegionAndComunaLabels(map, group, showRegions, showComunas, comunasGeo);
+    };
+
+    redrawLabels();
+    map.on('moveend zoomend', redrawLabels);
+    return () => {
+      map.off('moveend zoomend', redrawLabels);
+    };
+  }, [showRegions, showComunas, comunasGeo]);
+
+  // Render Daily PAM Vessels + Offshore Coast Distance Lines
+  useEffect(() => {
+    const linesGroup = coastLinesLayerGroupRef.current;
+    const markersGroup = markersLayerGroupRef.current;
+    if (!linesGroup || !markersGroup) return;
+
+    linesGroup.clearLayers();
+    markersGroup.clearLayers();
+
+    fleetGeo.forEach((item) => {
+      if (item.plotLat === null || item.plotLon === null) return;
+      const isSelected = activeSelection?.vessel.pam === item.vessel.pam;
+
+      // Dashed line from vessel to nearest coast point
+      if (
+        showCoastLines &&
+        item.geo.status === 'coords' &&
+        item.geo.nearestCoastPoint &&
+        item.geo.distanceNm !== null &&
+        item.geo.distanceNm > 0.3
+      ) {
+        const coastPt: [number, number] = [
+          item.geo.nearestCoastPoint.lat,
+          item.geo.nearestCoastPoint.lon,
+        ];
+        L.polyline([[item.plotLat, item.plotLon], coastPt], {
+          pane: 'coastLinesPane',
+          color: item.palette.topColor,
+          weight: isSelected ? 2.2 : 1.5,
+          opacity: isSelected ? 0.95 : 0.72,
+          dashArray: '5 4',
+          interactive: false,
+        }).addTo(linesGroup);
+
+        L.circleMarker(coastPt, {
+          pane: 'coastLinesPane',
+          radius: 3,
+          color: '#09090B',
+          weight: 1,
+          fillColor: item.palette.topColor,
+          fillOpacity: 0.9,
+          interactive: false,
+        }).addTo(linesGroup);
+
+        if (isSelected) {
+          const midLat = (item.plotLat + coastPt[0]) / 2;
+          const midLon = (item.plotLon + coastPt[1]) / 2;
+          L.marker([midLat, midLon], {
+            pane: 'coastLinesPane',
+            interactive: false,
+            icon: L.divIcon({
+              className: '',
+              iconSize: [58, 18],
+              iconAnchor: [29, 9],
+              html: `<div class="px-1.5 py-0.5 rounded bg-zinc-950/92 text-center text-[10px] font-mono font-semibold text-white whitespace-nowrap shadow-md" style="border: 1px solid ${item.palette.topColor};">${item.geo.distanceNm.toFixed(1)} mn</div>`,
+            }),
+          }).addTo(linesGroup);
         }
       }
-      return { ...item, labelDy, markerOffsetX, markerOffsetY };
-    });
-  }, [fleetGeo, viewBounds, canvasW, canvasH]);
 
-  const hasPannedOrZoomed =
-    preset !== 'auto' || Math.abs(zoomFactor - 1) > 0.05 || Math.abs(panOffset.dLat) > 0.005 || Math.abs(panOffset.dLon) > 0.005;
+      // Selection pulse halo
+      if (isSelected) {
+        L.circleMarker([item.plotLat, item.plotLon], {
+          pane: 'markersPane',
+          radius: 13,
+          color: '#FFFFFF',
+          weight: 2.2,
+          fillColor: item.palette.topColor,
+          fillOpacity: 0.28,
+          interactive: false,
+        }).addTo(markersGroup);
+      }
+
+      const circle = L.circleMarker([item.plotLat, item.plotLon], {
+        pane: 'markersPane',
+        radius: isSelected ? 7.5 : 6.2,
+        color: isSelected ? '#FFFFFF' : '#09090B',
+        weight: isSelected ? 2.4 : 1.8,
+        fillColor: item.palette.topColor,
+        fillOpacity: 0.98,
+      });
+
+      const distText =
+        item.geo.status === 'port'
+          ? 'En puerto'
+          : item.geo.distanceNm !== null
+          ? `${item.geo.distanceNm.toFixed(1)} mn de la costa`
+          : 'Sin distancia';
+
+      circle.bindTooltip(
+        `<div class="text-xs leading-snug">
+          <div class="font-bold text-white">${item.vessel.pam}</div>
+          <div class="text-[11px] font-mono text-zinc-300">QTH ${item.geo.rawQth} · ${item.geo.latDms} · ${item.geo.lonDms}</div>
+          <div class="text-[11px] text-zinc-300">${distText} · ${item.geo.comuna}</div>
+          <div class="text-[10.5px] text-zinc-400 mt-0.5">${item.vessel.condicion || 'Sin condición'}</div>
+        </div>`,
+        {
+          direction: 'top',
+          offset: [0, -8],
+          opacity: 0.98,
+          className: '!bg-zinc-950/95 !border !border-zinc-700 !rounded-lg !px-2.5 !py-1.5 !shadow-xl',
+        }
+      );
+
+      circle.on('click', () => {
+        setSelectedPam(item.vessel.pam);
+      });
+
+      circle.addTo(markersGroup);
+
+      // Compact permanent label tag beside each of the 4 daily PAM ships
+      const shortDist =
+        item.geo.status === 'port'
+          ? 'Puerto'
+          : item.geo.distanceNm !== null
+          ? `${item.geo.distanceNm.toFixed(1)} mn`
+          : '';
+      const labelHtml = `<div class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-zinc-950/90 text-[10px] font-bold text-white whitespace-nowrap shadow-md cursor-pointer" style="border: 1px solid ${item.palette.topColor};"><span>${item.vessel.pam}</span>${shortDist ? `<span class="font-mono font-normal text-zinc-300">· ${shortDist}</span>` : ''}</div>`;
+
+      const labelMarker = L.marker([item.plotLat, item.plotLon], {
+        pane: 'markersPane',
+        icon: L.divIcon({
+          className: '',
+          iconSize: [140, 18],
+          iconAnchor: item.labelSide === 'left' ? [148, 9] : [-10, 9],
+          html: labelHtml,
+        }),
+      });
+      labelMarker.on('click', () => {
+        setSelectedPam(item.vessel.pam);
+      });
+      labelMarker.addTo(markersGroup);
+    });
+  }, [fleetGeo, activeSelection, showCoastLines]);
+
+  const focusOnVessel = useCallback((pamName: string, lat: number | null, lon: number | null) => {
+    setSelectedPam(pamName);
+    const map = mapInstanceRef.current;
+    if (map && lat !== null && lon !== null) {
+      map.flyTo([lat, lon], Math.max(map.getZoom(), 8.5), { duration: 0.65 });
+    }
+  }, []);
 
   return (
     <div className="bg-zinc-950/72 backdrop-blur-md border border-zinc-800/80 rounded-xl overflow-hidden">
-      {/* Header */}
-      <div className="px-4 sm:px-5 py-3 border-b border-zinc-800/80 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <Compass className="w-4 h-4 text-zinc-300" />
-            <h2 className="text-base font-semibold text-white">
-              Mapa Diario de Ubicación Flota PAM — Borde Costero Chile ({formatDateEs(report.reportDate)})
-            </h2>
+      {/* Header & Cartographic Controls */}
+      <div className="px-4 sm:px-5 py-3.5 border-b border-zinc-800/80 space-y-2.5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Compass className="w-4 h-4 text-zinc-200" />
+              <h2 className="text-base font-semibold text-white">
+                Mapa Cartográfico Diario Flota PAM · Borde Costero Chile ({formatDateEs(report.reportDate)})
+              </h2>
+            </div>
+            <p className="mt-0.5 text-xs text-zinc-400">
+              Relieve topográfico, 16 regiones, 346 comunas, coordenadas QTH y distancia en millas náuticas a la costa.
+            </p>
           </div>
-          <p className="text-xs text-zinc-400 mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span>QTH a Latitud/Longitud, millas náuticas de la costa, sector, comuna y región</span>
-            <span className="text-zinc-500 hidden sm:inline">•</span>
-            <span className="inline-flex items-center gap-1 text-zinc-300">
-              <Move className="w-3.5 h-3.5" /> Arrastra para desplazar · Rueda o doble clic para zoom
-            </span>
-          </p>
+
+          {/* Base Map Mode Selector */}
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-zinc-900/85 border border-zinc-800 rounded-lg text-xs">
+            {(
+              [
+                ['relief_color', 'Relieve + Regiones'],
+                ['topo', 'Topográfico'],
+                ['satellite', 'Satelital'],
+                ['vector', 'Vectorial'],
+              ] as Array<[BaseMapMode, string]>
+            ).map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setBaseMode(mode)}
+                className={`px-2.5 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  baseMode === mode
+                    ? 'bg-zinc-700 text-white font-medium'
+                    : 'text-zinc-300 hover:text-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Regional Zone Presets */}
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          {(
-            [
-              ['auto', 'Zona Flota'],
-              ['biobio', 'Biobío / Arauco'],
-              ['centrosur', 'Centro-Sur'],
-              ['chile', 'Todo Chile'],
-            ] as Array<[MapPreset, string]>
-          ).map(([key, label]) => (
+        {/* Zone Presets + Layer Toggles + Daily Vessel Quick Legend */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1 border-t border-zinc-800/70 text-[11px]">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-zinc-400 mr-0.5">Encuadre rápido:</span>
+            {(
+              [
+                ['fleet', 'Zona Flota'],
+                ['chile', 'Todo Chile'],
+                ['norte', 'Zona Norte'],
+                ['centrosur', 'Centro-Sur'],
+                ['biobio', 'Biobío / Arauco'],
+                ['loslagos', 'Los Lagos / Chiloé'],
+              ] as Array<[ZonePreset, string]>
+            ).map(([preset, label]) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => applyZonePreset(preset)}
+                className={`px-2 py-0.5 rounded border transition-colors cursor-pointer ${
+                  activePreset === preset
+                    ? 'bg-zinc-700 border-zinc-500 text-white font-medium'
+                    : 'bg-zinc-900/80 border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-600'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
-              key={key}
               type="button"
-              onClick={() => {
-                setPreset(key);
-                setZoomFactor(1);
-                setPanOffset({ dLat: 0, dLon: 0 });
-              }}
-              className={`px-2.5 py-1 rounded-md border transition-colors cursor-pointer ${
-                preset === key && !hasPannedOrZoomed
-                  ? 'bg-zinc-700 border-zinc-400 text-white font-medium'
-                  : preset === key
-                  ? 'bg-zinc-800/90 border-zinc-500 text-white font-medium'
-                  : 'bg-zinc-900/75 border-zinc-800 text-zinc-300 hover:bg-zinc-800/85'
+              onClick={() => setShowRegions((v) => !v)}
+              className={`px-2 py-0.5 rounded border transition-colors cursor-pointer whitespace-nowrap ${
+                showRegions
+                  ? 'bg-zinc-800 border-zinc-500 text-white'
+                  : 'bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:text-zinc-200'
               }`}
             >
-              {label}
+              Regiones (16)
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={() => setShowComunas((v) => !v)}
+              className={`px-2 py-0.5 rounded border transition-colors cursor-pointer whitespace-nowrap ${
+                showComunas
+                  ? 'bg-zinc-800 border-zinc-500 text-white'
+                  : 'bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              {comunasLoading ? 'Cargando comunas...' : 'Comunas (346)'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowGraticule((v) => !v)}
+              className={`px-2 py-0.5 rounded border transition-colors cursor-pointer whitespace-nowrap ${
+                showGraticule
+                  ? 'bg-zinc-800 border-zinc-500 text-white'
+                  : 'bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              Coordenadas
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowCoastLines((v) => !v)}
+              className={`px-2 py-0.5 rounded border transition-colors cursor-pointer whitespace-nowrap ${
+                showCoastLines
+                  ? 'bg-zinc-800 border-zinc-500 text-white'
+                  : 'bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              Distancia costa
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Responsive Interactive Map Canvas + Active Vessel Detail Card */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 border-b border-zinc-800/80">
+      {/* Main Split: Leaflet Cartographic Map (Left) + Daily QTH Detail Panel (Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 border-b border-zinc-800/80">
         <div
-          className={`${isExpanded ? 'lg:col-span-12' : 'lg:col-span-7'} relative bg-black/75 p-2 sm:p-3 flex`}
+          className={`${
+            isExpanded ? 'lg:col-span-12' : 'lg:col-span-7'
+          } relative bg-[#06182c] border-b lg:border-b-0 lg:border-r border-zinc-800/80`}
         >
           <div
-            ref={mapBoxRef}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerEnd}
-            onPointerCancel={handlePointerEnd}
-            onDoubleClick={handleDoubleClick}
-            className={`relative w-full ${
-              isExpanded
-                ? 'h-[62vh] min-h-[340px] max-h-[680px]'
-                : 'h-[260px] sm:h-[320px] lg:h-full lg:min-h-[330px] lg:max-h-[58vh]'
-            } rounded-lg overflow-hidden border border-zinc-800/80 bg-zinc-950 touch-none select-none ${
-              isDragging ? 'cursor-grabbing' : 'cursor-grab'
+            ref={mapContainerRef}
+            className={`w-full z-0 bg-[#06182c] ${
+              isExpanded ? 'h-[780px]' : 'h-[480px] sm:h-[580px] lg:h-[640px]'
             }`}
+          />
+
+          {/* Top-Right Expand Toggle */}
+          <button
+            type="button"
+            onClick={() => setIsExpanded((v) => !v)}
+            title={isExpanded ? 'Vista dividida con panel lateral' : 'Ampliar mapa al ancho completo'}
+            className="absolute top-3 right-3 z-[460] inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-950/88 backdrop-blur-sm border border-zinc-700/80 text-xs text-zinc-100 hover:bg-zinc-900 shadow-lg cursor-pointer"
           >
-            <svg
-              viewBox={`0 0 ${canvasW} ${canvasH}`}
-              className="w-full h-full block select-none"
-              role="img"
-              aria-label={`Mapa territorial interactivo de Chile por regiones y ubicación de flota PAM para ${report.reportDate}`}
-            >
-              <defs>
-                {/* Pacific Ocean Bathymetry */}
-                <linearGradient id="oceanBathymetry" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#04101F" />
-                  <stop offset="42%" stopColor="#071B34" />
-                  <stop offset="72%" stopColor="#0B294B" />
-                  <stop offset="100%" stopColor="#123A64" />
-                </linearGradient>
+            {isExpanded ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+            {isExpanded ? 'Vista dividida' : 'Ampliar mapa'}
+          </button>
 
-                {/* West-to-East Andean Relief Shading */}
-                <linearGradient id="andesReliefGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#0F261D" stopOpacity="0.22" />
-                  <stop offset="28%" stopColor="#D6E5D0" stopOpacity="0.06" />
-                  <stop offset="68%" stopColor="#D4B483" stopOpacity="0.18" />
-                  <stop offset="100%" stopColor="#F5EFE6" stopOpacity="0.34" />
-                </linearGradient>
-
-                {/* Procedural Topographic Hillshade Texture */}
-                <filter id="terrainHillshade" x="0%" y="0%" width="100%" height="100%">
-                  <feTurbulence
-                    type="fractalNoise"
-                    baseFrequency="0.036"
-                    numOctaves="4"
-                    seed="11"
-                    result="noise"
-                  />
-                  <feDiffuseLighting
-                    in="noise"
-                    lightingColor="#FFF6E5"
-                    surfaceScale="2.8"
-                    result="light"
-                  >
-                    <feDistantLight azimuth="315" elevation="42" />
-                  </feDiffuseLighting>
-                </filter>
-
-                {/* Soft coastal shelf halo */}
-                <filter id="coastShelfGlow" x="-5%" y="-5%" width="110%" height="110%">
-                  <feGaussianBlur stdDeviation="3.2" />
-                </filter>
-
-                {/* Land elevation shadow */}
-                <filter id="landElevationShadow" x="-4%" y="-4%" width="108%" height="108%">
-                  <feDropShadow dx="-1.2" dy="1.4" stdDeviation="2.0" floodColor="#020812" floodOpacity="0.65" />
-                </filter>
-
-                {/* ClipPath combining all visible Chilean region shapes */}
-                <clipPath id="chileTerritoryClip">
-                  {visibleRegions.map((reg) => (
-                    <path key={`clip_${reg.codregion}`} d={reg.d} />
-                  ))}
-                  {smallNearshoreIslands.map((isl) => (
-                    <path key={`clip_isl_${isl.name}`} d={isl.d} />
-                  ))}
-                </clipPath>
-              </defs>
-
-              {/* Bathymetric Pacific Ocean Background */}
-              <rect x={0} y={0} width={canvasW} height={canvasH} fill="url(#oceanBathymetry)" />
-
-              {/* Neighboring Continental Territory */}
-              {neighborPaths.map((d, idx) => (
-                <path
-                  key={`neighbor_${idx}`}
-                  d={d}
-                  fill="#0B192B"
-                  stroke="#172A45"
-                  strokeWidth={0.8}
-                />
-              ))}
-
-              {/* Graticule Grid */}
-              {graticule.lats.map((lat) => {
-                const { y } = projectPoint({ lat, lon: viewBounds.minLon }, viewBounds, canvasW, canvasH);
-                return (
-                  <g key={`lat_${lat}`}>
-                    <line
-                      x1={0}
-                      y1={y}
-                      x2={canvasW}
-                      y2={y}
-                      stroke="#143257"
-                      strokeWidth={0.75}
-                      strokeDasharray="3 3"
-                      opacity={0.75}
-                    />
-                    <text x={6} y={y - 3} fill="#64748B" fontSize={9} fontFamily="monospace">
-                      {formatDms(lat, 'N', 'S')}
-                    </text>
-                  </g>
-                );
-              })}
-
-              {graticule.lons.map((lon) => {
-                const { x } = projectPoint({ lat: viewBounds.minLat, lon }, viewBounds, canvasW, canvasH);
-                return (
-                  <g key={`lon_${lon}`}>
-                    <line
-                      x1={x}
-                      y1={0}
-                      x2={x}
-                      y2={canvasH}
-                      stroke="#143257"
-                      strokeWidth={0.75}
-                      strokeDasharray="3 3"
-                      opacity={0.75}
-                    />
-                    <text x={x + 3} y={canvasH - 6} fill="#64748B" fontSize={9} fontFamily="monospace">
-                      {formatDms(lon, 'E', 'W')}
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* Ocean Label */}
-              <text
-                x={20}
-                y={28}
-                fill="#1D446E"
-                fontSize={11.5}
-                fontWeight="700"
-                letterSpacing="2.2"
-              >
-                OCÉANO PACÍFICO SUR
-              </text>
-
-              {/* Shallow Coastal Shelf Halo */}
-              <g filter="url(#coastShelfGlow)" opacity={0.35}>
-                {visibleRegions.map((reg) => (
-                  <path
-                    key={`shelf_${reg.codregion}`}
-                    d={reg.d}
-                    fill="none"
-                    stroke="#38BDF8"
-                    strokeWidth={4}
-                    strokeLinejoin="round"
-                  />
-                ))}
-              </g>
-
-              {/* Base Colored Regional Polygons of Chile */}
-              <g filter="url(#landElevationShadow)">
-                {visibleRegions.map((reg) => (
-                  <path
-                    key={`region_fill_${reg.codregion}`}
-                    d={reg.d}
-                    fill={reg.fill}
-                    stroke="none"
-                  />
-                ))}
-                {smallNearshoreIslands.map((isl) => (
-                  <path key={`isl_fill_${isl.name}`} d={isl.d} fill={isl.fill} stroke="none" />
-                ))}
-              </g>
-
-              {/* Topographic Hillshade & Andean Cordillera Relief Clipped to Chilean Territory */}
-              <g clipPath="url(#chileTerritoryClip)" pointerEvents="none">
-                <rect
-                  x={0}
-                  y={0}
-                  width={canvasW}
-                  height={canvasH}
-                  filter="url(#terrainHillshade)"
-                  opacity={0.22}
-                />
-                <rect
-                  x={0}
-                  y={0}
-                  width={canvasW}
-                  height={canvasH}
-                  fill="url(#andesReliefGrad)"
-                />
-              </g>
-
-              {/* Crisp Regional Boundaries & Coastline Outlines */}
-              {visibleRegions.map((reg) => (
-                <path
-                  key={`region_border_${reg.codregion}`}
-                  d={reg.d}
-                  fill="none"
-                  stroke={reg.hasFleet ? '#E2E8F0' : '#CBD5E1'}
-                  strokeWidth={reg.hasFleet ? 1.15 : 0.8}
-                  strokeOpacity={reg.hasFleet ? 0.85 : 0.62}
-                  strokeLinejoin="round"
-                />
-              ))}
-
-              {smallNearshoreIslands.map((isl) => (
-                <path
-                  key={`isl_border_${isl.name}`}
-                  d={isl.d}
-                  fill="none"
-                  stroke="#CBD5E1"
-                  strokeWidth={0.8}
-                  strokeOpacity={0.75}
-                  strokeLinejoin="round"
-                />
-              ))}
-
-              {/* Regional Labels */}
-              {visibleRegions.map((reg) =>
-                reg.labelPos ? (
-                  <text
-                    key={`reg_lbl_${reg.codregion}`}
-                    x={reg.labelPos.x}
-                    y={reg.labelPos.y}
-                    textAnchor="middle"
-                    fill="#F1F5F9"
-                    fillOpacity={0.9}
-                    stroke="#0A192C"
-                    strokeWidth={2.4}
-                    paintOrder="stroke"
-                    fontSize={9.5}
-                    fontWeight="700"
-                    letterSpacing="0.9"
-                  >
-                    {reg.shortName.toUpperCase()}
-                  </text>
-                ) : null
-              )}
-
-              {/* Coastal Cities & Ports */}
-              {visibleLandmarks.map((lm) => {
-                const { x, y } = projectPoint({ lat: lm.lat, lon: lm.lon }, viewBounds, canvasW, canvasH);
-                return (
-                  <g key={lm.name}>
-                    <circle
-                      cx={x}
-                      cy={y}
-                      r={lm.isPort ? 2.8 : 2}
-                      fill={lm.isPort ? '#F8FAFC' : '#CBD5E1'}
-                      stroke="#061426"
-                      strokeWidth={0.9}
-                    />
-                    <text
-                      x={x + 6}
-                      y={y + 3}
-                      fill={lm.isPort ? '#F1F5F9' : '#CBD5E1'}
-                      stroke="#061426"
-                      strokeWidth={2.2}
-                      paintOrder="stroke"
-                      fontSize={lm.isPort ? 9.5 : 8.5}
-                      fontWeight={lm.isPort ? '600' : '400'}
-                    >
-                      {lm.shortName}
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* Offshore Distance Lines to Nearest Coast */}
-              {plottedVessels.map((v) => {
-                if (
-                  v.coastPx === null ||
-                  v.coastPy === null ||
-                  v.geo.status !== 'coords' ||
-                  !v.geo.distanceNm
-                ) {
-                  return null;
-                }
-                const vx = v.px + v.markerOffsetX;
-                const vy = v.py + v.markerOffsetY;
-                const mx = (vx + v.coastPx) / 2;
-                const my = (vy + v.coastPy) / 2;
-                const isSelected = activeSelection?.vessel.pam === v.vessel.pam;
-
-                return (
-                  <g key={`dist_${v.vessel.pam}`}>
-                    <line
-                      x1={vx}
-                      y1={vy}
-                      x2={v.coastPx}
-                      y2={v.coastPy}
-                      stroke={v.palette.topColor}
-                      strokeWidth={isSelected ? 1.4 : 0.95}
-                      strokeDasharray="3 2.5"
-                      opacity={isSelected ? 0.95 : 0.65}
-                    />
-                    <circle cx={v.coastPx} cy={v.coastPy} r={2} fill={v.palette.topColor} />
-                    {isSelected && (
-                      <g transform={`translate(${mx}, ${my})`}>
-                        <rect
-                          x={-24}
-                          y={-8}
-                          width={48}
-                          height={16}
-                          rx={3.5}
-                          fill="#071426"
-                          stroke={v.palette.topColor}
-                          strokeWidth={1}
-                        />
-                        <text
-                          x={0}
-                          y={3}
-                          textAnchor="middle"
-                          fill="#FFFFFF"
-                          fontSize={8.8}
-                          fontFamily="monospace"
-                          fontWeight="600"
-                        >
-                          {v.geo.distanceNm.toFixed(1)} mn
-                        </text>
-                      </g>
-                    )}
-                  </g>
-                );
-              })}
-
-              {/* PAM Vessel Markers */}
-              {plottedVessels.map((v) => {
-                const vx = v.px + v.markerOffsetX;
-                const vy = v.py + v.markerOffsetY;
-                const isSelected = activeSelection?.vessel.pam === v.vessel.pam;
-                const distLabel =
-                  v.geo.status === 'port'
-                    ? 'Puerto'
-                    : v.geo.distanceNm !== null
-                    ? `${v.geo.distanceNm.toFixed(1)} mn`
-                    : '';
-
-                return (
-                  <g
-                    key={v.vessel.pam}
-                    transform={`translate(${vx}, ${vy})`}
-                    onClick={(ev) => {
-                      ev.stopPropagation();
-                      if (suppressClickRef.current) return;
-                      setSelectedPam(v.vessel.pam);
-                    }}
-                    className="cursor-pointer"
-                  >
-                    {isSelected && (
-                      <circle
-                        cx={0}
-                        cy={0}
-                        r={12}
-                        fill="none"
-                        stroke={v.palette.topColor}
-                        strokeWidth={1.4}
-                        opacity={0.8}
-                      />
-                    )}
-                    <circle
-                      cx={0}
-                      cy={0}
-                      r={isSelected ? 6.5 : 5.2}
-                      fill={v.palette.topColor}
-                      stroke="#071426"
-                      strokeWidth={1.8}
-                    />
-                    <g transform={`translate(0, ${v.labelDy})`}>
-                      <rect
-                        x={-53}
-                        y={-9}
-                        width={106}
-                        height={16.5}
-                        rx={3.5}
-                        fill={isSelected ? '#0C213D' : '#071426'}
-                        stroke={v.palette.topColor}
-                        strokeWidth={isSelected ? 1.3 : 0.9}
-                        opacity={0.94}
-                      />
-                      <text
-                        x={0}
-                        y={2.5}
-                        textAnchor="middle"
-                        fill="#FFFFFF"
-                        fontSize={8.8}
-                        fontWeight="700"
-                      >
-                        {v.vessel.pam} {distLabel ? `· ${distLabel}` : ''}
-                      </text>
-                    </g>
-                  </g>
-                );
-              })}
-
-              {/* Scale Bar */}
-              <g transform={`translate(12, ${canvasH - 30})`} pointerEvents="none">
-                <rect x={-6} y={-12} width={scaleBar.pxWidth + 16} height={24} rx={3.5} fill="#071426" opacity={0.85} />
-                <line x1={0} y1={4} x2={scaleBar.pxWidth} y2={4} stroke="#E2E8F0" strokeWidth={1.6} />
-                <line x1={0} y1={0} x2={0} y2={8} stroke="#E2E8F0" strokeWidth={1.6} />
-                <line x1={scaleBar.pxWidth} y1={0} x2={scaleBar.pxWidth} y2={8} stroke="#E2E8F0" strokeWidth={1.6} />
-                <text x={scaleBar.pxWidth / 2} y={-1.5} textAnchor="middle" fill="#E2E8F0" fontSize={8.8} fontFamily="monospace">
-                  {scaleBar.targetNm} mn ({Math.round(scaleBar.targetNm * 1.852)} km)
-                </text>
-              </g>
-
-              {/* Mini-Mapa Inset of Chile with Regional Silhouettes */}
-              <g transform={`translate(${canvasW - insetBox.insetW - 10}, 10)`} pointerEvents="none">
-                <rect
-                  x={0}
-                  y={0}
-                  width={insetBox.insetW}
-                  height={insetBox.insetH}
-                  rx={5}
-                  fill="#071426"
-                  stroke="#1E3A5F"
-                  strokeWidth={1}
-                  opacity={0.92}
-                />
-                <text x={insetBox.insetW / 2} y={10.5} textAnchor="middle" fill="#94A3B8" fontSize={8} fontWeight="700">
-                  CHILE
-                </text>
-                {insetBox.regionSilhouettes.map((r) => (
-                  <path
-                    key={`inset_reg_${r.codregion}`}
-                    d={r.d}
-                    fill={r.fill}
-                    stroke="#94A3B8"
-                    strokeWidth={0.35}
-                  />
-                ))}
-                <rect
-                  x={insetBox.rx}
-                  y={insetBox.ry}
-                  width={insetBox.rw}
-                  height={insetBox.rh}
-                  fill="#F8FAFC"
-                  fillOpacity={0.18}
-                  stroke="#F8FAFC"
-                  strokeWidth={1}
-                />
-              </g>
-            </svg>
-
-            {/* Integrated Floating Map Zoom, Pan & Responsive Screen Fit Controls */}
-            <div
-              data-map-control="true"
-              className="absolute bottom-2.5 right-2.5 flex items-center gap-1 bg-black/85 backdrop-blur-sm border border-zinc-700/80 rounded-lg p-1 shadow-lg"
-            >
-              <button
-                type="button"
-                onClick={() => zoomAtNormalizedPoint(0.5, 0.5, 1.35)}
-                title="Acercar mapa"
-                className="p-1.5 rounded bg-zinc-900/90 hover:bg-zinc-800 text-zinc-100 transition-colors cursor-pointer"
-              >
-                <ZoomIn className="w-3.5 h-3.5" />
-              </button>
-              <span className="px-1.5 font-mono text-xs text-zinc-300 min-w-[38px] text-center">
-                {zoomFactor.toFixed(1)}×
+          {/* Bottom-Left Live Cursor Coordinates & Hovered Comuna HUD */}
+          <div className="pointer-events-none absolute bottom-3 left-3 z-[460] max-w-[calc(100%-120px)] bg-zinc-950/88 backdrop-blur-sm border border-zinc-700/80 rounded-lg px-3 py-2 text-[11px] shadow-lg space-y-0.5">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono tabular-nums text-zinc-200">
+              <span>
+                {cursorCoords
+                  ? `Lat ${formatDms(cursorCoords.lat, 'N', 'S')} (${cursorCoords.lat.toFixed(4)}°) · Lon ${formatDms(
+                      cursorCoords.lon,
+                      'E',
+                      'W'
+                    )} (${cursorCoords.lon.toFixed(4)}°)`
+                  : 'Mueve el cursor sobre el mapa para leer coordenadas'}
               </span>
-              <button
-                type="button"
-                onClick={() => zoomAtNormalizedPoint(0.5, 0.5, 1 / 1.35)}
-                title="Alejar mapa"
-                className="p-1.5 rounded bg-zinc-900/90 hover:bg-zinc-800 text-zinc-100 transition-colors cursor-pointer"
-              >
-                <ZoomOut className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={resetToInfodiaView}
-                title="Ajustar al INFODIA publicado"
-                className="p-1.5 rounded bg-zinc-900/90 hover:bg-zinc-800 text-zinc-100 transition-colors cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsExpanded((v) => !v)}
-                title={isExpanded ? 'Vista compacta' : 'Ampliar al ancho de pantalla'}
-                className="p-1.5 rounded bg-zinc-900/90 hover:bg-zinc-800 text-zinc-100 transition-colors cursor-pointer"
-              >
-                {isExpanded ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-              </button>
+              <span className="text-zinc-400">Zoom {zoomLevel}</span>
             </div>
+            {hoveredComuna && (
+              <div className="text-zinc-300 truncate">
+                <strong className="text-amber-300">{hoveredComuna.n}</strong> · Prov.{' '}
+                {hoveredComuna.p} · {hoveredComuna.rn}
+              </div>
+            )}
           </div>
         </div>
 
         {/* Selected Vessel Detail Panel */}
         <div
-          className={`${isExpanded ? 'lg:col-span-12 border-t border-zinc-800/80' : 'lg:col-span-5'} bg-black/55 p-4 flex flex-col justify-between gap-3`}
+          className={`${
+            isExpanded ? 'lg:col-span-12 border-t border-zinc-800/80' : 'lg:col-span-5'
+          } bg-black/55 p-4 sm:p-5 flex flex-col justify-between gap-3`}
         >
           {activeSelection ? (
             <div className="space-y-3">
@@ -1318,10 +703,10 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
                     <button
                       type="button"
                       onClick={() =>
-                        centerOnLatLon(
-                          activeSelection.geo.lat as number,
-                          activeSelection.geo.lon as number,
-                          Math.max(zoomFactor, 1.8)
+                        focusOnVessel(
+                          activeSelection.vessel.pam,
+                          activeSelection.plotLat,
+                          activeSelection.plotLon
                         )
                       }
                       title="Centrar mapa en esta nave"
@@ -1423,36 +808,43 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
             </div>
           )}
 
-          {/* Quick Vessel Selector */}
-          {fleetGeo.length > 0 && (
-            <div className="pt-2 border-t border-zinc-800/80">
-              <span className="text-[11px] text-zinc-400 block mb-1.5">
-                Seleccionar nave para inspeccionar:
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {fleetGeo.map(({ vessel, geo }) => {
-                  const active = activeSelection?.vessel.pam === vessel.pam;
-                  return (
-                    <button
-                      key={vessel.pam}
-                      type="button"
-                      onClick={() => {
-                        setSelectedPam(vessel.pam);
-                        if (geo.lat !== null && geo.lon !== null) {
-                          centerOnLatLon(geo.lat, geo.lon);
+          {/* Quick Vessel Selector + Cartographic Legend */}
+          <div className="space-y-2.5 pt-2 border-t border-zinc-800/80">
+            {fleetGeo.length > 0 && (
+              <div>
+                <span className="text-[11px] text-zinc-400 block mb-1.5">
+                  Seleccionar nave para inspeccionar:
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {fleetGeo.map((item) => {
+                    const active = activeSelection?.vessel.pam === item.vessel.pam;
+                    return (
+                      <button
+                        key={item.vessel.pam}
+                        type="button"
+                        onClick={() =>
+                          focusOnVessel(item.vessel.pam, item.plotLat, item.plotLon)
                         }
-                      }}
-                      className={`px-2.5 py-0.5 rounded text-[11px] font-semibold transition-all cursor-pointer ${getPamBadgeClasses(vessel.pam)} ${
-                        active ? 'ring-1 ring-white' : 'opacity-80 hover:opacity-100'
-                      }`}
-                    >
-                      {vessel.pam}
-                    </button>
-                  );
-                })}
+                        className={`px-2.5 py-0.5 rounded text-[11px] font-semibold transition-all cursor-pointer ${getPamBadgeClasses(item.vessel.pam)} ${
+                          active ? 'ring-1 ring-white' : 'opacity-80 hover:opacity-100'
+                        }`}
+                      >
+                        {item.vessel.pam}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+            )}
+
+            <div className="flex items-center justify-between text-[11px] text-zinc-400 pt-1">
+              <span className="inline-flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5" />
+                16 Regiones · 346 Comunas · Relieve topográfico
+              </span>
+              <span className="font-mono text-zinc-300">{report.reportDate}</span>
             </div>
-          )}
+          </div>
         </div>
       </div>
 
@@ -1479,17 +871,13 @@ export const FleetCoastMapPanel: React.FC<FleetCoastMapPanelProps> = ({ report }
                 </td>
               </tr>
             ) : (
-              fleetGeo.map(({ vessel, geo }, idx) => {
+              fleetGeo.map((item, idx) => {
+                const { vessel, geo } = item;
                 const isSelected = activeSelection?.vessel.pam === vessel.pam;
                 return (
                   <tr
                     key={`${vessel.pam}_${idx}`}
-                    onClick={() => {
-                      setSelectedPam(vessel.pam);
-                      if (geo.lat !== null && geo.lon !== null) {
-                        centerOnLatLon(geo.lat, geo.lon);
-                      }
-                    }}
+                    onClick={() => focusOnVessel(vessel.pam, item.plotLat, item.plotLon)}
                     className={`cursor-pointer transition-colors ${
                       isSelected ? 'bg-zinc-800/75' : 'hover:bg-zinc-900/60'
                     }`}
