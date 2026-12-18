@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
   Calendar,
-  Cloud,
   Download,
   Eye,
   FileSpreadsheet,
@@ -148,24 +147,15 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
         </div>
 
         {canEdit && (
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onOpenUpload(matrixYear, 'local')}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-zinc-800 border border-zinc-600/70 rounded-lg hover:bg-zinc-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              Cargar INFODIA {matrixYear}
-            </button>
-            <button
-              type="button"
-              onClick={() => onOpenUpload(matrixYear, 'drive')}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-zinc-100 bg-zinc-900/85 border border-zinc-700/80 rounded-lg hover:bg-zinc-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Cloud className="w-3.5 h-3.5" />
-              Importar desde Drive
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => onOpenUpload(matrixYear, 'local')}
+            title="Cargar reportes INFODIA desde tu PC o Google Drive"
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-zinc-800 border border-zinc-600/70 rounded-lg hover:bg-zinc-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            Cargar INFODIA {matrixYear}
+          </button>
         )}
       </div>
 
