@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Calendar,
+  Cloud,
   Download,
   Eye,
   FileSpreadsheet,
@@ -8,6 +9,7 @@ import {
   Loader2,
   Search,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { MONTH_NAMES_ES, type InfodiaReportDoc } from '../types/infodia';
 import { formatDateEs, formatPct, formatTon } from '../utils/formatters';
@@ -28,7 +30,7 @@ interface HistoricalArchiveViewProps {
   onRecordPrint?: (targetLabel: string, details: string) => void;
   onSelectReport: (reportId: string) => void;
   onDeleteReport: (reportId: string) => Promise<void>;
-  onOpenUpload: () => void;
+  onOpenUpload: (year?: number | 'all', source?: 'local' | 'drive') => void;
 }
 
 const WEEKDAY_INITIALS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'] as const;
@@ -64,7 +66,7 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
   const [viewerReport, setViewerReport] = useState<InfodiaReportDoc | null>(null);
 
   const availableYears = useMemo(() => {
-    const set = new Set<number>([2025, 2026]);
+    const set = new Set<number>([2025, 2026, 2027]);
     reports.forEach((r) => set.add(r.year));
     return Array.from(set).sort((a, b) => a - b);
   }, [reports]);
@@ -138,21 +140,32 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-white">
-            Histórico Acumulado INFODIA (2025 – 2026+)
+            Histórico Acumulado INFODIA (2025 – 2027+)
           </h1>
           <p className="text-xs text-slate-400 mt-1">
-            Explora la cobertura diaria de reportes cargados por año y mes, o compara periodos históricos.
+            Explora la cobertura diaria de reportes cargados por año y mes, o carga archivos desde tu PC o Google Drive.
           </p>
         </div>
 
         {canEdit && (
-          <button
-            type="button"
-            onClick={onOpenUpload}
-            className="px-4 py-2 text-xs font-medium text-white bg-zinc-800 border border-zinc-600/70 rounded-lg hover:bg-zinc-700 transition-colors cursor-pointer"
-          >
-            Agregar archivos 2025 / 2026
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenUpload(matrixYear, 'local')}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-zinc-800 border border-zinc-600/70 rounded-lg hover:bg-zinc-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              Cargar INFODIA {matrixYear}
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenUpload(matrixYear, 'drive')}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-zinc-100 bg-zinc-900/85 border border-zinc-700/80 rounded-lg hover:bg-zinc-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Cloud className="w-3.5 h-3.5" />
+              Importar desde Drive
+            </button>
+          </div>
         )}
       </div>
 
@@ -206,9 +219,11 @@ export const HistoricalArchiveView: React.FC<HistoricalArchiveViewProps> = ({
               Cobertura Diaria {matrixYear}
             </h2>
           </div>
-          <span className="text-xs text-zinc-400">
-            Iniciales: Lunes (L), Martes (M), Miércoles (X), Jueves (J), Viernes (V), Sábado (S), Domingo (D) · Clic en día celeste para ver PDF original
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs text-zinc-400">
+              Iniciales: Lunes (L), Martes (M), Miércoles (X), Jueves (J), Viernes (V), Sábado (S), Domingo (D) · Clic en día celeste para ver PDF original
+            </span>
+          </div>
         </div>
 
         <div className="overflow-x-auto">

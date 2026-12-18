@@ -3,6 +3,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  reauthenticateWithPopup,
   signOut,
   onAuthStateChanged,
   type User,
@@ -40,7 +41,16 @@ import type {
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
+
+export const GOOGLE_DRIVE_SCOPES = [
+  'https://www.googleapis.com/auth/drive.readonly',
+] as const;
+
 const googleProvider = new GoogleAuthProvider();
+GOOGLE_DRIVE_SCOPES.forEach((scope) => googleProvider.addScope(scope));
+
+// In-memory cache only for the short-lived Google Drive OAuth access token
+let cachedDriveAccessToken: string | null = null;
 
 export enum OperationType {
   CREATE = 'create',
@@ -106,15 +116,70 @@ async function testConnection() {
 testConnection();
 
 export function subscribeAuth(cb: (user: User | null) => void): Unsubscribe {
-  return onAuthStateChanged(auth, cb);
+  return onAuthStateChanged(auth, (u) => {
+    if (!u) {
+      cachedDriveAccessToken = null;
+    }
+    cb(u);
+  });
+}
+
+export function getDriveAccessToken(): string | null {
+  return cachedDriveAccessToken;
+}
+
+export function clearDriveAccessToken(): void {
+  cachedDriveAccessToken = null;
 }
 
 export async function loginWithGoogle(): Promise<User> {
   const cred = await signInWithPopup(auth, googleProvider);
+  const oauthCred = GoogleAuthProvider.credentialFromResult(cred);
+  if (oauthCred?.accessToken) {
+    cachedDriveAccessToken = oauthCred.accessToken;
+  }
   return cred.user;
 }
 
+export async function connectGoogleDriveToken(): Promise<string> {
+  const driveProvider = new GoogleAuthProvider();
+  GOOGLE_DRIVE_SCOPES.forEach((scope) => driveProvider.addScope(scope));
+  driveProvider.setCustomParameters({ prompt: 'consent' });
+  if (auth.currentUser?.email) {
+    driveProvider.setCustomParameters({
+      prompt: 'consent',
+      login_hint: auth.currentUser.email,
+    });
+  }
+
+  let cred;
+  if (auth.currentUser) {
+    try {
+      cred = await reauthenticateWithPopup(auth.currentUser, driveProvider);
+    } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      if (code === 'auth/user-mismatch') {
+        throw new Error(
+          'Selecciona la misma cuenta de Google con la que iniciaste sesión para conectar Google Drive.'
+        );
+      }
+      throw err;
+    }
+  } else {
+    cred = await signInWithPopup(auth, driveProvider);
+  }
+
+  const oauthCred = GoogleAuthProvider.credentialFromResult(cred);
+  const token = oauthCred?.accessToken || null;
+  if (!token) {
+    throw new Error('Google no entregó permiso temporal de lectura para Google Drive. Intenta nuevamente.');
+  }
+  cachedDriveAccessToken = token;
+  return token;
+}
+
 export async function logoutUser(): Promise<void> {
+  cachedDriveAccessToken = null;
   await signOut(auth);
 }
 

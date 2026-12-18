@@ -39,7 +39,7 @@ import { DashboardOverview } from './components/DashboardOverview';
 import { AnnualGlobalView } from './components/AnnualGlobalView';
 import { HistoricalArchiveView } from './components/HistoricalArchiveView';
 import { TodayInfodiaView } from './components/TodayInfodiaView';
-import { UploadModal } from './components/UploadModal';
+import { UploadModal, type UploadSourceMode } from './components/UploadModal';
 import { ShareModal, type SettingsTab } from './components/ShareModal';
 import { ConnectedUsersBadge } from './components/ConnectedUsersBadge';
 import { OfflineIndicator } from './components/PWAControls';
@@ -70,9 +70,17 @@ export default function App() {
   const [selectedReportId, setSelectedReportId] = useState<string>('');
 
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadInitialYear, setUploadInitialYear] = useState<number | 'all'>('all');
+  const [uploadInitialSource, setUploadInitialSource] = useState<UploadSourceMode>('local');
   const [shareOpen, setShareOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('users');
   const [signingIn, setSigningIn] = useState(false);
+
+  const openUploadModal = (year: number | 'all' = 'all', source: UploadSourceMode = 'local') => {
+    setUploadInitialYear(year);
+    setUploadInitialSource(source);
+    setUploadOpen(true);
+  };
 
   // Throw Firestore listener errors inside render so ErrorBoundary surfaces them
   if (asyncError) {
@@ -304,8 +312,9 @@ export default function App() {
   }, []);
 
   const availableYears = useMemo(() => {
-    const years = Array.from(new Set(reports.map((r) => r.year))).sort((a, b) => b - a);
-    return years;
+    const yearSet = new Set<number>([2025, 2026, 2027]);
+    reports.forEach((r) => yearSet.add(r.year));
+    return Array.from(yearSet).sort((a, b) => b - a);
   }, [reports]);
 
   const filteredReports = useMemo(() => {
@@ -510,7 +519,7 @@ export default function App() {
               canEdit ? (
                 <button
                   type="button"
-                  onClick={() => setUploadOpen(true)}
+                  onClick={() => openUploadModal(selectedYear, 'local')}
                   className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-zinc-700/85 border border-zinc-600/70 rounded-lg hover:bg-zinc-600 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -733,7 +742,7 @@ export default function App() {
           <div className="max-w-3xl mx-auto py-12">
             <div className="bg-black/75 backdrop-blur-md border border-zinc-700/70 rounded-xl p-8 md:p-10 shadow-2xl">
               <p className="text-xs font-medium text-zinc-300">
-                Control Operativo Pesquero · 2025 – 2026+
+                Control Operativo Pesquero · 2025 – 2027+
               </p>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white leading-tight">
                 Digitaliza, acumula y analiza tus reportes diarios INFODIA en un solo lugar
@@ -781,7 +790,7 @@ export default function App() {
                 <div>
                   <h3 className="font-semibold text-white">Extracción PDF y Excel</h3>
                   <p className="mt-1 text-zinc-400">
-                    Soporta ambas modalidades de envío diario e ingesta masiva de históricos 2025 y 2026.
+                    Soporta PDF, Excel y Google Drive para ingesta diaria o masiva de 2025, 2026 y 2027.
                   </p>
                 </div>
                 <div>
@@ -822,7 +831,7 @@ export default function App() {
               canEdit={canEdit}
               canPrint={canPrint}
               onRecordPrint={handleRecordPrint}
-              onOpenUpload={() => setUploadOpen(true)}
+              onOpenUpload={() => openUploadModal(selectedYear, 'local')}
               onSelectToday={handleSelectToday}
               onSelectReport={handleSelectHistoricalReport}
             />
@@ -872,6 +881,15 @@ export default function App() {
                   >
                     Limpiar filtros
                   </button>
+                  {canEdit && selectedYear !== 'all' && (
+                    <button
+                      type="button"
+                      onClick={() => openUploadModal(selectedYear, 'local')}
+                      className="mt-4 ml-2 px-4 py-2 text-xs font-medium text-white bg-emerald-700/85 border border-emerald-500/60 rounded-lg hover:bg-emerald-600 cursor-pointer"
+                    >
+                      Cargar INFODIA {selectedYear}
+                    </button>
+                  )}
                 </div>
               )
             )}
@@ -881,13 +899,13 @@ export default function App() {
                 <div className="text-xs text-zinc-300">
                   <p className="text-sm font-semibold text-white">Comienza cargando tus archivos INFODIA</p>
                   <p className="mt-0.5 text-zinc-400">
-                    Sube archivos PDF o Excel (2025, 2026 o actuales) para activar el Resumen Operativo, Flota y Descargas.
+                    Sube archivos PDF o Excel (2025, 2026 o 2027) desde tu PC o Google Drive para activar el Resumen Operativo, Flota y Descargas.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => setUploadOpen(true)}
+                    onClick={() => openUploadModal('all', 'local')}
                     className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-zinc-700/85 border border-zinc-600/70 rounded-lg hover:bg-zinc-600 transition-colors cursor-pointer"
                   >
                     <Upload className="w-3.5 h-3.5" />
@@ -904,13 +922,13 @@ export default function App() {
               Aún no hay reportes INFODIA acumulados
             </h1>
             <p className="mt-2 text-sm text-zinc-300">
-              Sube tus archivos diarios en PDF o Excel (de 2025, 2026 o actuales) para generar el dashboard operativo y construir tu histórico.
+              Sube tus archivos diarios en PDF o Excel (2025, 2026 o 2027) desde tu PC o Google Drive para generar el dashboard operativo y construir tu histórico.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               {canEdit && (
                 <button
                   type="button"
-                  onClick={() => setUploadOpen(true)}
+                  onClick={() => openUploadModal('all', 'local')}
                   className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-zinc-700/85 border border-zinc-600/70 rounded-lg hover:bg-zinc-600 transition-colors cursor-pointer"
                 >
                   <Upload className="w-4 h-4" />
@@ -925,16 +943,27 @@ export default function App() {
               No existen reportes INFODIA para el filtro seleccionado ({selectedYear === 'all' ? 'Todos los años' : selectedYear}{' '}
               {selectedMonth === 'all' ? '' : `· ${MONTH_NAMES_ES[selectedMonth - 1]}`}).
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedYear('all');
-                setSelectedMonth('all');
-              }}
-              className="mt-4 px-4 py-2 text-xs font-medium text-white bg-zinc-700/85 border border-zinc-600/70 rounded-lg hover:bg-zinc-600 cursor-pointer"
-            >
-              Limpiar filtros
-            </button>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedYear('all');
+                  setSelectedMonth('all');
+                }}
+                className="px-4 py-2 text-xs font-medium text-white bg-zinc-700/85 border border-zinc-600/70 rounded-lg hover:bg-zinc-600 cursor-pointer"
+              >
+                Limpiar filtros
+              </button>
+              {canEdit && selectedYear !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => openUploadModal(selectedYear, 'local')}
+                  className="px-4 py-2 text-xs font-medium text-white bg-emerald-700/85 border border-emerald-500/60 rounded-lg hover:bg-emerald-600 cursor-pointer"
+                >
+                  Cargar INFODIA {selectedYear}
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <>
@@ -962,7 +991,7 @@ export default function App() {
                 onRecordPrint={handleRecordPrint}
                 onSelectReport={handleSelectHistoricalReport}
                 onDeleteReport={handleDeleteReport}
-                onOpenUpload={() => setUploadOpen(true)}
+                onOpenUpload={(yr, source) => openUploadModal(yr ?? selectedYear, source ?? 'local')}
               />
             )}
           </>
@@ -987,6 +1016,8 @@ export default function App() {
               workspaceId={activeWorkspace.workspaceId}
               user={user}
               actorRole={activeWorkspace.role}
+              initialYear={uploadInitialYear}
+              initialSource={uploadInitialSource}
               onReportSaved={(reportDate) => {
                 setSelectedYear('all');
                 setSelectedMonth('all');

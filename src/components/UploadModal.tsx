@@ -1,17 +1,32 @@
-import React, { useRef, useState } from 'react';
-import { CheckCircle2, FileSpreadsheet, FileText, Loader2, Upload, X, AlertCircle } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Cloud,
+  FileSpreadsheet,
+  FileText,
+  HardDrive,
+  Loader2,
+  Upload,
+  X,
+} from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type { InfodiaReportPayload, WorkspaceRole } from '../types/infodia';
 import { saveInfodiaReport, saveInfodiaReportFile } from '../lib/firebase';
 import { parseInfodiaFileInBrowser } from '../utils/infodiaBrowserParser';
+import { DriveFileBrowser } from './DriveFileBrowser';
+
+export type UploadSourceMode = 'local' | 'drive';
 
 interface UploadQueueItem {
   id: string;
   file: File;
   fileName: string;
   format: 'pdf' | 'excel';
+  origin: UploadSourceMode;
   status: 'pending' | 'extracting' | 'saving' | 'done' | 'error';
   reportDate?: string;
+  yearNote?: string;
   error?: string;
 }
 
@@ -21,8 +36,12 @@ interface UploadModalProps {
   workspaceId: string;
   user: User;
   actorRole: WorkspaceRole;
+  initialYear?: number | 'all';
+  initialSource?: UploadSourceMode;
   onReportSaved: (reportDate: string) => void;
 }
+
+const LOAD_YEAR_TABS: Array<number | 'all'> = ['all', 2025, 2026, 2027];
 
 function readFileAsBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -60,12 +79,23 @@ export const UploadModal: React.FC<UploadModalProps> = ({
   workspaceId,
   user,
   actorRole,
+  initialYear = 'all',
+  initialSource = 'local',
   onReportSaved,
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [sourceMode, setSourceMode] = useState<UploadSourceMode>(initialSource);
+  const [targetYear, setTargetYear] = useState<number | 'all'>(initialYear);
   const [queue, setQueue] = useState<UploadQueueItem[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setTargetYear(initialYear);
+      setSourceMode(initialSource);
+    }
+  }, [open, initialYear, initialSource]);
 
   if (!open) return null;
 
@@ -126,11 +156,15 @@ export const UploadModal: React.FC<UploadModalProps> = ({
 
       try {
         const extractedReport = await extractReport(item.file);
+        const yearNote =
+          targetYear !== 'all' && extractedReport.year !== targetYear
+            ? `Archivado en su año real (${extractedReport.year})`
+            : undefined;
 
         setQueue((prev) =>
           prev.map((q) =>
             q.id === item.id
-              ? { ...q, status: 'saving', reportDate: extractedReport.reportDate }
+              ? { ...q, status: 'saving', reportDate: extractedReport.reportDate, yearNote }
               : q
           )
         );
@@ -169,7 +203,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
         setQueue((prev) =>
           prev.map((q) =>
             q.id === item.id
-              ? { ...q, status: 'done', reportDate: extractedReport.reportDate }
+              ? { ...q, status: 'done', reportDate: extractedReport.reportDate, yearNote }
               : q
           )
         );
@@ -187,7 +221,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
     }
   };
 
-  const processFiles = async (files: FileList | File[]) => {
+  const processFiles = async (files: FileList | File[], origin: UploadSourceMode = 'local') => {
     const fileArray = Array.from(files).filter((f) => {
       const lower = f.name.toLowerCase();
       return (
@@ -206,6 +240,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
       file: f,
       fileName: f.name,
       format: f.name.toLowerCase().endsWith('.pdf') ? 'pdf' : 'excel',
+      origin,
       status: 'pending',
     }));
 
@@ -222,14 +257,14 @@ export const UploadModal: React.FC<UploadModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-      <div className="w-full max-w-2xl bg-zinc-950/92 backdrop-blur-md border border-zinc-800/90 rounded-xl overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800/80">
+      <div className="w-full max-w-3xl bg-zinc-950/92 backdrop-blur-md border border-zinc-800/90 rounded-xl overflow-hidden max-h-[92vh] flex flex-col">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800/80 shrink-0">
           <div>
             <h2 className="text-lg font-semibold text-white">
               Cargar reportes diarios INFODIA
             </h2>
             <p className="text-xs text-zinc-400 mt-0.5">
-              Sube uno o múltiples archivos PDF o Excel de 2025, 2026 y años siguientes para acumularlos automáticamente
+              Carga individual o masiva para 2025, 2026 y 2027 desde tu equipo o Google Drive
             </p>
           </div>
           <button
@@ -242,48 +277,110 @@ export const UploadModal: React.FC<UploadModalProps> = ({
           </button>
         </div>
 
-        <div className="p-6 space-y-5">
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setIsDragging(false);
-              if (e.dataTransfer.files?.length) {
-                processFiles(e.dataTransfer.files);
-              }
-            }}
-            onClick={() => inputRef.current?.click()}
-            className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${
-              isDragging
-                ? 'border-zinc-300 bg-zinc-900/85'
-                : 'border-zinc-700 bg-black/60 hover:border-zinc-500 hover:bg-zinc-900/65'
-            }`}
-          >
-            <input
-              ref={inputRef}
-              type="file"
-              multiple
-              accept=".pdf,.xlsx,.xls,.xlsm,.csv"
-              className="hidden"
-              onChange={(e) => {
-                if (e.target.files?.length) {
-                  processFiles(e.target.files);
-                  e.target.value = '';
+        {/* Year Loading Tabs + Source Switcher */}
+        <div className="px-6 pt-3 pb-0 border-b border-zinc-800/80 bg-black/40 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-4 text-xs" role="tablist" aria-label="Año de carga">
+            {LOAD_YEAR_TABS.map((yr) => {
+              const isActive = targetYear === yr;
+              return (
+                <button
+                  key={String(yr)}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setTargetYear(yr)}
+                  className={`pb-2.5 font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
+                    isActive
+                      ? 'border-white text-white'
+                      : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {yr === 'all' ? 'Todos / Auto' : `Carga ${yr}`}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-1 p-1 mb-2 bg-zinc-900/85 border border-zinc-800 rounded-lg text-xs">
+            <button
+              type="button"
+              onClick={() => setSourceMode('local')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                sourceMode === 'local'
+                  ? 'bg-zinc-700 text-white font-medium'
+                  : 'text-zinc-300 hover:text-white'
+              }`}
+            >
+              <HardDrive className="w-3.5 h-3.5" />
+              Desde mi PC
+            </button>
+            <button
+              type="button"
+              onClick={() => setSourceMode('drive')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                sourceMode === 'drive'
+                  ? 'bg-zinc-700 text-white font-medium'
+                  : 'text-zinc-300 hover:text-white'
+              }`}
+            >
+              <Cloud className="w-3.5 h-3.5" />
+              Desde Google Drive
+            </button>
+          </div>
+        </div>
+
+        <div className="p-6 space-y-5 overflow-y-auto">
+          {sourceMode === 'local' ? (
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDragging(false);
+                if (e.dataTransfer.files?.length) {
+                  processFiles(e.dataTransfer.files, 'local');
                 }
               }}
+              onClick={() => inputRef.current?.click()}
+              className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${
+                isDragging
+                  ? 'border-zinc-300 bg-zinc-900/85'
+                  : 'border-zinc-700 bg-black/60 hover:border-zinc-500 hover:bg-zinc-900/65'
+              }`}
+            >
+              <input
+                ref={inputRef}
+                type="file"
+                multiple
+                accept=".pdf,.xlsx,.xls,.xlsm,.csv"
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files?.length) {
+                    processFiles(e.target.files, 'local');
+                    e.target.value = '';
+                  }
+                }}
+              />
+              <Upload className="w-8 h-8 mx-auto text-zinc-300" />
+              <p className="mt-3 text-sm font-medium text-white">
+                {targetYear === 'all'
+                  ? 'Arrastra archivos INFODIA aquí o haz clic para seleccionar'
+                  : `Arrastra archivos INFODIA ${targetYear} aquí o haz clic para seleccionar`}
+              </p>
+              <p className="mt-1 text-xs text-zinc-400">
+                Formatos compatibles: PDF (.pdf) y Excel (.xlsx, .xls, .xlsm, .csv) · Carga masiva habilitada
+              </p>
+            </div>
+          ) : (
+            <DriveFileBrowser
+              selectedYear={targetYear}
+              disabled={isProcessing}
+              onImportFiles={(files) => processFiles(files, 'drive')}
             />
-            <Upload className="w-8 h-8 mx-auto text-zinc-300" />
-            <p className="mt-3 text-sm font-medium text-white">
-              Arrastra archivos INFODIA aquí o haz clic para seleccionar
-            </p>
-            <p className="mt-1 text-xs text-zinc-400">
-              Formatos compatibles: PDF (.pdf) y Excel (.xlsx, .xls, .xlsm, .csv) · Carga masiva habilitada
-            </p>
-          </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -298,7 +395,9 @@ export const UploadModal: React.FC<UploadModalProps> = ({
               )}
             </div>
             <span className="text-xs text-zinc-400">
-              Si subes una fecha ya existente, se actualizará sin duplicarse.
+              {targetYear === 'all'
+                ? 'Cada archivo se archiva en su año y fecha real sin duplicarse.'
+                : `Pestaña ${targetYear} activa · Si un archivo contiene otra fecha, se guarda en su año real.`}
             </span>
           </div>
 
@@ -317,9 +416,11 @@ export const UploadModal: React.FC<UploadModalProps> = ({
                     )}
                     <div className="min-w-0">
                       <p className="font-medium text-white truncate">{item.fileName}</p>
-                      {item.reportDate && (
-                        <p className="text-zinc-400 font-mono">{item.reportDate}</p>
-                      )}
+                      <p className="text-[11px] text-zinc-400 tabular-nums">
+                        {item.origin === 'drive' ? 'Google Drive' : 'Equipo local'}
+                        {item.reportDate ? ` · ${item.reportDate}` : ''}
+                        {item.yearNote ? ` · ${item.yearNote}` : ''}
+                      </p>
                       {item.error && (
                         <p className="text-rose-400 truncate" title={item.error}>
                           {item.error}
@@ -362,7 +463,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
           )}
         </div>
 
-        <div className="px-6 py-3.5 bg-zinc-900/75 border-t border-zinc-800/80 flex justify-end">
+        <div className="px-6 py-3.5 bg-zinc-900/75 border-t border-zinc-800/80 flex justify-end shrink-0">
           <button
             type="button"
             disabled={isProcessing}
