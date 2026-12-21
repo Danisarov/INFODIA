@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
-  ChevronLeft,
-  ChevronRight,
   ExternalLink,
   LogIn,
   LogOut,
@@ -39,6 +37,7 @@ import { DashboardOverview } from './components/DashboardOverview';
 import { AnnualGlobalView } from './components/AnnualGlobalView';
 import { HistoricalArchiveView } from './components/HistoricalArchiveView';
 import { TodayInfodiaView } from './components/TodayInfodiaView';
+import { DateWheelSidebar } from './components/DateWheelSidebar';
 import { UploadModal, type UploadSourceMode } from './components/UploadModal';
 import { ShareModal, type SettingsTab } from './components/ShareModal';
 import { ConnectedUsersBadge } from './components/ConnectedUsersBadge';
@@ -331,11 +330,6 @@ export default function App() {
     return found || filteredReports[0];
   }, [filteredReports, selectedReportId]);
 
-  const activeIndex = useMemo(() => {
-    if (!activeReport) return -1;
-    return filteredReports.findIndex((r) => r.reportId === activeReport.reportId);
-  }, [filteredReports, activeReport]);
-
   const canEdit = Boolean(
     user && (activeWorkspace?.role === 'owner' || activeWorkspace?.role === 'editor')
   );
@@ -410,20 +404,6 @@ export default function App() {
       user,
       activeWorkspace.role
     );
-  };
-
-  const handlePrevDay = () => {
-    if (activeIndex < filteredReports.length - 1) {
-      setFocusToday(false);
-      setSelectedReportId(filteredReports[activeIndex + 1].reportId);
-    }
-  };
-
-  const handleNextDay = () => {
-    if (activeIndex > 0) {
-      setFocusToday(false);
-      setSelectedReportId(filteredReports[activeIndex - 1].reportId);
-    }
   };
 
   const handleSelectToday = () => {
@@ -514,30 +494,69 @@ export default function App() {
             <div />
           )}
 
-          <div className="shrink-0">
+          <div className="shrink-0 flex items-center gap-2.5">
+            {activeWorkspace && workspaces.length > 1 && (
+              <select
+                aria-label="Espacio de trabajo"
+                value={activeWorkspace.workspaceId}
+                onChange={(e) => {
+                  const next = workspaces.find((w) => w.workspaceId === e.target.value);
+                  if (next) setActiveWorkspace(next);
+                }}
+                className="hidden md:block px-2.5 py-1.5 text-xs border border-zinc-700/75 rounded-lg bg-zinc-900/80 text-zinc-100 max-w-[160px] truncate"
+              >
+                {workspaces.map((w) => (
+                  <option key={w.workspaceId} value={w.workspaceId}>
+                    {w.name}
+                  </option>
+                ))}
+              </select>
+            )}
+
             {user ? (
-              canEdit ? (
-                <button
-                  type="button"
-                  onClick={() => openUploadModal(selectedYear, 'local')}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-zinc-700/85 border border-zinc-600/70 rounded-lg hover:bg-zinc-600 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  Subir INFODIA
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSettingsTab('users');
-                    setShareOpen(true);
-                  }}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-zinc-900/80 border border-zinc-700/75 rounded-lg hover:bg-zinc-800/85 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Settings className="w-3.5 h-3.5 text-zinc-300" />
-                  Configuración
-                </button>
-              )
+              <>
+                {canEdit ? (
+                  <button
+                    type="button"
+                    onClick={() => openUploadModal(selectedYear, 'local')}
+                    className="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium text-white bg-zinc-700/85 border border-zinc-600/70 rounded-lg hover:bg-zinc-600 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Subir INFODIA
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSettingsTab('users');
+                      setShareOpen(true);
+                    }}
+                    className="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium text-white bg-zinc-900/80 border border-zinc-700/75 rounded-lg hover:bg-zinc-800/85 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <Settings className="w-3.5 h-3.5 text-zinc-300" />
+                    Configuración
+                  </button>
+                )}
+
+                {activeWorkspace && (
+                  <div className="hidden md:flex items-center gap-2 pl-2.5 border-l border-zinc-800 text-xs text-zinc-300">
+                    <span className="truncate max-w-[140px]">
+                      {getSafeUserDisplayName(user)}
+                    </span>
+                    <span className="hidden xl:inline text-[11px] text-zinc-400">
+                      {getRoleLabelEs(activeWorkspace.role)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      title={`Cerrar sesión (${getSafeUserDisplayName(user)})`}
+                      className="p-1.5 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800/80 cursor-pointer"
+                    >
+                      <LogOut className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+              </>
             ) : (
               <button
                 type="button"
@@ -553,19 +572,23 @@ export default function App() {
         </div>
       </header>
 
-      {/* Workspace Filter & Action Toolbar */}
+      {/* Compact Header Right Controls moved inline above for infodia */}
       {activeWorkspace && (
-        <div className="no-print relative z-10 bg-zinc-950/75 backdrop-blur-md border-b border-zinc-800/80 px-4 sm:px-6 lg:px-8 py-2.5">
-          <div className="w-full flex flex-wrap items-center justify-between gap-3">
-            {/* Mobile Tab Switcher + Date Filters */}
+        <div
+          className={`no-print relative z-10 bg-zinc-950/60 backdrop-blur-md border-b border-zinc-800/70 px-4 sm:px-6 lg:px-8 py-2 ${
+            activeTab === 'infodia' ? 'md:hidden' : ''
+          }`}
+        >
+          <div className="w-full flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2.5">
+              {/* Mobile Tab Switcher */}
               <div className="flex md:hidden items-center gap-1 p-1 bg-zinc-900/80 rounded-lg">
                 {(['infodia', 'annual', 'archive'] as ActiveTab[]).map((tab) => (
                   <button
                     key={tab}
                     type="button"
                     onClick={() => setActiveTab(tab)}
-                    className={`px-2.5 py-1 text-xs font-medium rounded-md whitespace-nowrap ${
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md whitespace-nowrap cursor-pointer ${
                       activeTab === tab ? 'bg-zinc-700 text-white' : 'text-zinc-300'
                     }`}
                   >
@@ -574,98 +597,51 @@ export default function App() {
                 ))}
               </div>
 
-              <button
-                type="button"
-                onClick={handleSelectToday}
-                className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
-                  focusToday && activeTab === 'infodia'
-                    ? 'bg-zinc-700/90 border-zinc-500 text-white'
-                    : 'bg-zinc-900/75 border-zinc-700/75 text-zinc-200 hover:bg-zinc-800/85'
-                }`}
-                title={`Ver estado de hoy (${todayIso})`}
-              >
-                Hoy
-              </button>
-
-              <select
-                aria-label="Filtrar por año"
-                value={selectedYear}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setSelectedYear(val === 'all' ? 'all' : Number(val));
-                  setSelectedReportId('');
-                  setFocusToday(false);
-                }}
-                className="px-2.5 py-1.5 text-xs border border-zinc-700/75 rounded-lg bg-zinc-900/80 text-zinc-100"
-              >
-                <option value="all">Todos los años</option>
-                {availableYears.map((y) => (
-                  <option key={y} value={y}>
-                    Año {y}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                aria-label="Filtrar por mes"
-                value={selectedMonth}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setSelectedMonth(val === 'all' ? 'all' : Number(val));
-                  setSelectedReportId('');
-                  setFocusToday(false);
-                }}
-                className="px-2.5 py-1.5 text-xs border border-zinc-700/75 rounded-lg bg-zinc-900/80 text-zinc-100"
-              >
-                <option value="all">Todos los meses</option>
-                {MONTH_NAMES_ES.map((m, idx) => (
-                  <option key={m} value={idx + 1}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-
-              {filteredReports.length > 0 && (
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={handlePrevDay}
-                    disabled={activeIndex >= filteredReports.length - 1}
-                    title="Día anterior"
-                    className="p-1.5 border border-zinc-700/75 rounded-lg bg-zinc-900/80 text-zinc-200 hover:bg-zinc-800/85 disabled:opacity-40 cursor-pointer"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                  </button>
+              {/* Year / Month Filter strictly for Annual & Archive tabs */}
+              {activeTab !== 'infodia' && (
+                <>
                   <select
-                    aria-label="Seleccionar día INFODIA"
-                    value={activeReport?.reportId || ''}
+                    aria-label="Filtrar por año"
+                    value={selectedYear}
                     onChange={(e) => {
-                      setSelectedReportId(e.target.value);
-                      setFocusToday(e.target.value === todayIso);
+                      const val = e.target.value;
+                      setSelectedYear(val === 'all' ? 'all' : Number(val));
+                      setSelectedReportId('');
+                      setFocusToday(false);
                     }}
-                    className="px-2.5 py-1.5 text-xs font-mono border border-zinc-700/75 rounded-lg bg-zinc-900/80 text-white"
+                    className="px-2.5 py-1.5 text-xs border border-zinc-700/75 rounded-lg bg-zinc-900/80 text-zinc-100"
                   >
-                    {filteredReports.map((r) => (
-                      <option key={r.reportId} value={r.reportId}>
-                        {r.reportDate} ({r.sourceFormat.toUpperCase()})
+                    <option value="all">Todos los años</option>
+                    {availableYears.map((y) => (
+                      <option key={y} value={y}>
+                        Año {y}
                       </option>
                     ))}
                   </select>
-                  <button
-                    type="button"
-                    onClick={handleNextDay}
-                    disabled={activeIndex <= 0}
-                    title="Día siguiente"
-                    className="p-1.5 border border-zinc-700/75 rounded-lg bg-zinc-900/80 text-zinc-200 hover:bg-zinc-800/85 disabled:opacity-40 cursor-pointer"
+
+                  <select
+                    aria-label="Filtrar por mes"
+                    value={selectedMonth}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedMonth(val === 'all' ? 'all' : Number(val));
+                      setSelectedReportId('');
+                      setFocusToday(false);
+                    }}
+                    className="px-2.5 py-1.5 text-xs border border-zinc-700/75 rounded-lg bg-zinc-900/80 text-zinc-100"
                   >
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                    <option value="all">Todos los meses</option>
+                    {MONTH_NAMES_ES.map((m, idx) => (
+                      <option key={m} value={idx + 1}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                </>
               )}
             </div>
 
-            {/* Right Controls: Workspace, Share, PWA Install, Account */}
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex md:hidden items-center gap-2">
               {workspaces.length > 1 && (
                 <select
                   aria-label="Espacio de trabajo"
@@ -691,16 +667,10 @@ export default function App() {
                   setShareOpen(true);
                 }}
                 title="Configuración de usuarios, historial, Google Sites y exportación"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-100 bg-zinc-900/80 border border-zinc-700/75 rounded-lg hover:bg-zinc-800/85 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-zinc-100 bg-zinc-900/80 border border-zinc-700/75 rounded-lg hover:bg-zinc-800/85 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Settings className="w-3.5 h-3.5 text-zinc-300" />
-                Configuración
-                {activeWorkspace.publicRead && (
-                  <span
-                    className="w-1.5 h-1.5 rounded-full bg-emerald-400"
-                    title="Sites público activo"
-                  />
-                )}
+                <span className="hidden sm:inline">Configuración</span>
               </button>
 
               {user && (
@@ -727,7 +697,11 @@ export default function App() {
       )}
 
       {/* Main Content */}
-      <main className="relative z-10 flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <main
+        className={`relative z-10 flex-1 w-full px-4 sm:px-6 lg:px-8 ${
+          activeTab === 'infodia' ? 'py-4 sm:py-5' : 'py-6 sm:py-8'
+        }`}
+      >
         {!authReady || workspaceLoading ? (
           <div className="space-y-6">
             <div className="h-8 w-72 bg-zinc-800/70 rounded animate-pulse" />
@@ -821,49 +795,78 @@ export default function App() {
             </div>
           </div>
         ) : activeTab === 'infodia' ? (
-          <div className="space-y-8">
-            <TodayInfodiaView
-              workspaceId={activeWsId}
-              targetIso={targetDailyIso}
-              todayIso={todayIso}
-              isViewingToday={focusToday}
-              allReports={reports}
-              canEdit={canEdit}
-              canPrint={canPrint}
-              onRecordPrint={handleRecordPrint}
-              onOpenUpload={() => openUploadModal(selectedYear, 'local')}
-              onSelectToday={handleSelectToday}
-              onSelectReport={handleSelectHistoricalReport}
-            />
+          <div className="flex flex-col lg:flex-row gap-5 items-start">
+            {reports.length > 0 && (
+              <DateWheelSidebar
+                allReports={reports}
+                filteredReports={filteredReports}
+                activeReport={activeReport}
+                availableYears={availableYears}
+                selectedYear={selectedYear}
+                selectedMonth={selectedMonth}
+                todayIso={todayIso}
+                focusToday={focusToday}
+                onSelectYear={(yr) => {
+                  setSelectedYear(yr);
+                  setSelectedReportId('');
+                  setFocusToday(false);
+                }}
+                onSelectMonth={(m) => {
+                  setSelectedMonth(m);
+                  setSelectedReportId('');
+                  setFocusToday(false);
+                }}
+                onSelectReport={(reportId) => {
+                  setSelectedReportId(reportId);
+                  setFocusToday(reportId === todayIso);
+                }}
+                onSelectToday={handleSelectToday}
+              />
+            )}
 
-            {activeReport ? (
-              <div className="pt-6 border-t border-zinc-800/80 space-y-4">
-                {focusToday && targetDailyIso !== activeReport.reportDate && (
-                  <div className="px-4 py-2.5 rounded-lg bg-zinc-950/75 backdrop-blur-md border border-zinc-800/80 text-xs text-zinc-300 flex flex-wrap items-center justify-between gap-2">
-                    <span>
-                      Resumen Operativo, Flota y Descargas correspondiente al último reporte publicado:{' '}
-                      <strong className="text-white">{formatDateEs(activeReport.reportDate)}</strong>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleSelectHistoricalReport(activeReport.reportId)}
-                      className="text-xs font-medium text-zinc-200 hover:text-white underline cursor-pointer"
-                    >
-                      Ver detalle diario de esa fecha
-                    </button>
-                  </div>
-                )}
-                <DashboardOverview
-                  activeReport={activeReport}
-                  allReports={reports}
-                  selectedYear={selectedYear}
-                  selectedMonth={selectedMonth}
-                  canPrint={canPrint}
-                  onRecordPrint={handleRecordPrint}
-                  onNavigateTab={setActiveTab}
-                />
-              </div>
-            ) : (
+            <div className="flex-1 min-w-0 w-full space-y-8">
+              <TodayInfodiaView
+                workspaceId={activeWsId}
+                targetIso={targetDailyIso}
+                todayIso={todayIso}
+                isViewingToday={focusToday}
+                allReports={reports}
+                canEdit={canEdit}
+                canPrint={canPrint}
+                onRecordPrint={handleRecordPrint}
+                onOpenUpload={() => openUploadModal(selectedYear, 'local')}
+                onSelectToday={handleSelectToday}
+                onSelectReport={handleSelectHistoricalReport}
+              />
+
+              {activeReport ? (
+                <div className="pt-6 border-t border-zinc-800/80 space-y-4">
+                  {focusToday && targetDailyIso !== activeReport.reportDate && (
+                    <div className="px-4 py-2.5 rounded-lg bg-zinc-950/75 backdrop-blur-md border border-zinc-800/80 text-xs text-zinc-300 flex flex-wrap items-center justify-between gap-2">
+                      <span>
+                        Resumen Operativo, Flota y Descargas correspondiente al último reporte publicado:{' '}
+                        <strong className="text-white">{formatDateEs(activeReport.reportDate)}</strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleSelectHistoricalReport(activeReport.reportId)}
+                        className="text-xs font-medium text-zinc-200 hover:text-white underline cursor-pointer"
+                      >
+                        Ver detalle diario de esa fecha
+                      </button>
+                    </div>
+                  )}
+                  <DashboardOverview
+                    activeReport={activeReport}
+                    allReports={reports}
+                    selectedYear={selectedYear}
+                    selectedMonth={selectedMonth}
+                    canPrint={canPrint}
+                    onRecordPrint={handleRecordPrint}
+                    onNavigateTab={setActiveTab}
+                  />
+                </div>
+              ) : (
               reports.length > 0 && (
                 <div className="bg-zinc-950/75 backdrop-blur-md border border-zinc-800/80 rounded-xl p-8 text-center">
                   <p className="text-sm text-zinc-300">
@@ -914,6 +917,7 @@ export default function App() {
                 </div>
               </div>
             )}
+            </div>
           </div>
         ) : reports.length === 0 ? (
           <div className="max-w-2xl mx-auto bg-zinc-950/75 backdrop-blur-md border border-zinc-800/80 rounded-xl p-8 text-center">
